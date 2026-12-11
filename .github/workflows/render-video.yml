@@ -1,0 +1,111 @@
+name: Render video
+
+# Manual trigger only. Put images in assets/images/ (sorted by filename,
+# e.g. 001.png, 002.png) and optional audio at assets/audio.mp3,
+# commit + push, then run this workflow from the Actions tab.
+# The finished MP4 is uploaded as a downloadable artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      output_name:
+        description: "Output file name (without .mp4)"
+        required: true
+        default: "video"
+        type: string
+      duration_per_image:
+        description: "Seconds per image"
+        required: true
+        default: "4"
+        type: string
+      width:
+        description: "Width in pixels (even number; 1920 = landscape, 1080 = portrait)"
+        required: true
+        default: "1920"
+        type: string
+      height:
+        description: "Height in pixels (even number; 1080 = landscape, 1920 = portrait)"
+        required: true
+        default: "1080"
+        type: string
+      fps:
+        description: "Frames per second"
+        required: true
+        default: "30"
+        type: string
+      ken_burns:
+        description: "Slow zoom (Ken Burns) on each image"
+        required: true
+        default: true
+        type: boolean
+      loop_audio:
+        description: "Loop audio if it is shorter than the video"
+        required: true
+        default: false
+        type: boolean
+      title:
+        description: "Optional title burned onto the first image (blank = none)"
+        required: false
+        default: ""
+        type: string
+      audio_file:
+        description: "Audio path in repo (missing file = silent track)"
+        required: true
+        default: "assets/audio.mp3"
+        type: string
+      images_dir:
+        description: "Images folder in repo"
+        required: true
+        default: "assets/images"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -1
+
+      - name: Render video
+        env:
+          OUTPUT_NAME: ${{ inputs.output_name }}
+          DURATION: ${{ inputs.duration_per_image }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          FPS: ${{ inputs.fps }}
+          KEN_BURNS: ${{ inputs.ken_burns }}
+          LOOP_AUDIO: ${{ inputs.loop_audio }}
+          TITLE: ${{ inputs.title }}
+          AUDIO_FILE: ${{ inputs.audio_file }}
+          IMAGES_DIR: ${{ inputs.images_dir }}
+        run: |
+          set -euo pipefail
+          SAFE_NAME="$(printf '%s' "$OUTPUT_NAME" | tr -cd 'A-Za-z0-9._-')"
+          [ -n "$SAFE_NAME" ] || SAFE_NAME="video"
+          echo "SAFE_NAME=$SAFE_NAME" >> "$GITHUB_ENV"
+          ARGS=(--images-dir "$IMAGES_DIR" --audio "$AUDIO_FILE"
+                --output "output/${SAFE_NAME}.mp4"
+                --duration "$DURATION" --width "$WIDTH" --height "$HEIGHT"
+                --fps "$FPS" --title "$TITLE")
+          if [ "$KEN_BURNS" = "true" ]; then ARGS+=(--ken-burns); else ARGS+=(--no-ken-burns); fi
+          if [ "$LOOP_AUDIO" = "true" ]; then ARGS+=(--loop-audio); else ARGS+=(--no-loop-audio); fi
+          python3 scripts/render.py "${ARGS[@]}"
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 "output/${SAFE_NAME}.mp4"
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SAFE_NAME }}
+          path: output/${{ env.SAFE_NAME }}.mp4
+          if-no-files-found: error
+          retention-days: 14

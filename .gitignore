@@ -1,0 +1,17 @@
+# Rendered output (download from GitHub Actions artifacts instead)
+output/
+*.mp4
+*.mov
+*.mkv
+
+# Secrets / local config — never commit these to a public repo
+.env
+.env.*
+*.key
+*.pem
+credentials*
+*secret*
+
+# OS / editor noise
+.DS_Store
+__pycache__/
