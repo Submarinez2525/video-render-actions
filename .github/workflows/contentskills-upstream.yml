@@ -35,8 +35,7 @@ jobs:
       - name: Install ffmpeg and upstream effect dependencies
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
           python -m pip install --upgrade pip
           python -m pip install -r upstream/pipeline/requirements-effects.txt
           ls -lh upstream/library/_shared/sample/clip.mp4
