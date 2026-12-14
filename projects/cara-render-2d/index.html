@@ -6,6 +6,7 @@
 html,body{margin:0;background:#14102e}
 #stage{position:relative;width:720px;height:1280px;overflow:hidden;font-family:Poppins,sans-serif;background:#1b1540}
 canvas{display:block;image-rendering:pixelated;width:720px;height:1280px}
+#txt{position:absolute;left:0;top:0;image-rendering:auto}
 #brand{position:absolute;top:34px;left:0;width:720px;text-align:center;color:#ffd54f;font-weight:600;font-size:25px;letter-spacing:6px;text-shadow:0 3px 0 #00000066}
 #dots{position:absolute;top:78px;left:0;width:720px;text-align:center}
 #dots span{display:inline-block;width:12px;height:12px;background:rgba(255,255,255,.35);margin:0 6px}
@@ -43,6 +44,10 @@ const stage=document.getElementById('stage');
 const cv=document.createElement('canvas');cv.width=W/P;cv.height=H/P;
 stage.insertBefore(cv,stage.firstChild);
 const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+// full-res text overlay: text stays sharp, not pixelated/blurry
+const tv=document.createElement('canvas');tv.id='txt';tv.width=W;tv.height=H;
+stage.insertBefore(tv,cv.nextSibling);
+const gt=tv.getContext('2d');
 const clamp01=x=>Math.max(0,Math.min(1,x));
 const lerp=(a,b,k)=>a+(b-a)*k;
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x)};
@@ -75,7 +80,7 @@ function phone(x,y,w,h){
   R(x+w/2-6,y+h-6,12,3,'#8fa3c0');
 }
 function T(txt,x,y,size=6,color='#fff',align='left',weight=600){
-  g.fillStyle=color;g.font=weight+' '+size+'px Poppins';g.textAlign=align;g.fillText(txt,x,y);
+  gt.fillStyle=color;gt.font=weight+' '+(size*P*0.88)+'px Poppins';gt.textAlign=align;gt.fillText(txt,x*P,y*P);
 }
 function bubble(x,y,w,c,lines,tc='#14102e'){
   const h=8+lines.length*7.5;R(x,y,w,h,c);
@@ -97,6 +102,7 @@ const caps=[0,1,2,3,4,5].map(i=>document.getElementById('c'+i));
 const capT=[[0.4,6.73],[6.93,13.86],[14.06,22.15],[22.35,28.48],[28.68,36.81],[37.01,45.61]];
 const dots=[...document.querySelectorAll('#dots span')];
 function seek(t){
+  gt.clearRect(0,0,W,H);
   R(0,0,180,320,'#1b1540');
   for(let i=0;i<70;i++){const x=(i*47)%180,y=(i*83)%320;R(x,y,1,1,i%3?'#3a2f7a':'#5a4fb0')}
   R(0,268,180,52,'#120d33');R(0,268,180,2,'#ffd54f');
@@ -109,13 +115,13 @@ function seek(t){
     if(t>2.6)bubble(74,122,42,'#b9f2cd',['Siap! Ini','link-nya']);
     if(t>3.8){playBtn(80,148,1.4)}
     const fl=Math.sin(t*2.4)*3;
-    if(t>4.6){g.fillStyle='#ffd54f';g.font='bold 44px Poppins';g.textAlign='center';g.fillText('?',148,120+fl)}
+    if(t>4.6){T('?',148,120+fl,40,'#ffd54f','center',700)}
     presenter(30,196,2.2,bob,t>5?1:0);
   }else if(seg===1){
     // resep + storyboard panels
     const x=24,y=56;
     R(x,y,62,96,'#fff8e6');R(x,y,62,13,'#ff5722');
-    g.fillStyle='#fff';g.font='bold 10px Poppins';g.textAlign='center';g.fillText('RESEP',x+31,y+10);
+    T('RESEP',x+31,y+10,9,'#fff','center',700);
     const resep=['Hook','Naskah','Storyboard','Voice + musik','Render MP4','Kirim link'];
     for(let i=0;i<6;i++){if(t>S[1]+.6+i*.8){R(x+7,y+20+i*12,5,5,'#37c978');T(resep[i],x+16,y+25+i*12,6.2,'#14102e')}}
     for(let i=0;i<3;i++){
@@ -181,8 +187,7 @@ function seek(t){
     T('frame demi frame',90,166,7,'#b9c6e2','center');
     // progress bar
     R(24,172,132,13,'#2b2160');R(26,174,128*k,9,'#37c978');
-    g.fillStyle='#fff';g.font='bold 10px Poppins';g.textAlign='center';
-    g.fillText('RENDER '+Math.round(k*100)+'%',90,182);
+    T('RENDER '+Math.round(k*100)+'%',90,182,9,'#fff','center',700);
     presenter(66,206,2.0,bob,1);
   }else{
     // phone: link terkirim + download, presenter wave

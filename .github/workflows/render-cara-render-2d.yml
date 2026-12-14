@@ -37,7 +37,7 @@ jobs:
         working-directory: projects/cara-render-2d
         run: |
           set -euo pipefail
-          hyperframes render . -o silent.mp4 -f 24 -q looks --workers 4
+          hyperframes render . -o silent.mp4 -f 24 -q delivery --crf 14 --resolution portrait --workers 4
           mkdir -p output
           ffmpeg -y -v error -i silent.mp4 -i audio.mp3 \
             -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest \
