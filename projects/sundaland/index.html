@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Poppins;src:url(poppins-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Poppins;src:url(poppins-latin-600-normal.woff2);font-weight:600}
+html,body{margin:0;background:#0d1b33}
+#stage{position:relative;width:720px;height:1280px;overflow:hidden;font-family:Poppins,sans-serif;background:#12294d}
+canvas{display:block;image-rendering:pixelated;width:720px;height:1280px}
+#txt{position:absolute;left:0;top:0;image-rendering:auto}
+#brand{position:absolute;top:30px;left:0;width:720px;text-align:center;color:#ffd54f;font-weight:600;font-size:25px;letter-spacing:6px;text-shadow:0 3px 0 #00000066}
+#dots{position:absolute;top:74px;left:0;width:720px;text-align:center}
+#dots span{display:inline-block;width:12px;height:12px;background:rgba(255,255,255,.35);margin:0 6px}
+#dots span.on{background:#ffd54f}
+#title{position:absolute;top:104px;left:0;width:720px;text-align:center;color:#fff;opacity:0}
+#title .big{font-size:42px;font-weight:600;line-height:1.18;text-shadow:0 5px 0 #00000055}
+#title .hl{color:#ffd54f}
+.cap{position:absolute;bottom:40px;left:46px;width:628px;text-align:center;color:#fff;font-size:30px;font-weight:600;line-height:1.4;opacity:0;background:rgba(8,18,38,.78);border:4px solid #ffd54f;padding:16px 22px;box-sizing:border-box}
+.lab{position:absolute;color:#14102e;background:#ffd54f;font-weight:600;font-size:23px;padding:6px 16px;opacity:0;white-space:nowrap;box-shadow:5px 5px 0 #00000055}
+#endcard{position:absolute;top:796px;left:0;width:720px;text-align:center;color:#fff;opacity:0}
+#endcard .big{font-size:48px;font-weight:600;line-height:1.2;text-shadow:0 5px 0 #00000055}
+#endcard .sub{font-size:27px;margin-top:14px;color:#ffd54f;font-weight:600}
+#fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
+</style></head><body>
+<div id="stage" data-composition-id="sundaland" data-width="720" data-height="1280" data-fps="24" data-duration="66.8">
+  <div id="brand">NGOBROL AI</div>
+  <div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div id="title"><div class="big">SUMATRA &amp; JAWA<br><span class="hl">DULU MENYATU?</span></div></div>
+  <div class="lab" id="lab1" style="left:238px;top:700px">SUNDALAND</div>
+  <div id="endcard"><div class="big">Iya, dulu satu daratan!</div><div class="sub">Baru tahu, atau sudah lama tahu?</div></div>
+  <div class="cap" id="c0">Sumatra dan Jawa sekarang dipisah oleh laut. Tapi dulu, mereka menyatu jadi satu daratan. Kok bisa?</div>
+  <div class="cap" id="c1">Sekitar 20 ribu tahun lalu, zaman es mencapai puncaknya. Air laut membeku jadi es raksasa di kutub, permukaan laut turun sampai 120 meter.</div>
+  <div class="cap" id="c2">Dasar laut yang dangkal muncul ke permukaan, membentuk daratan luas bernama Sundaland. Sumatra, Jawa, Kalimantan, dan Semenanjung Malaya semuanya menyatu.</div>
+  <div class="cap" id="c3">Makanya hewan dan tumbuhan di pulau-pulau itu banyak yang mirip. Dulu mereka bisa menyeberang dengan berjalan kaki, tanpa berenang.</div>
+  <div class="cap" id="c4">Lalu iklim menghangat, es mencair, dan laut naik lagi. Daratan rendah perlahan tenggelam, sampai pulau-pulau itu terpisah seperti sekarang.</div>
+  <div class="cap" id="c5">Jadi jawabannya: iya, dulu Sumatra dan Jawa satu daratan. Selat Sunda hari ini adalah lembah yang ditelan laut.</div>
+  <div id="fade"></div>
+</div>
+<script>
+// Pixel-art explainer, original artwork. Low-res buffer scaled up; text on full-res overlay (sharp).
+const W=720,H=1280,DUR=66.8,P=4;
+const stage=document.getElementById('stage');
+const cv=document.createElement('canvas');cv.width=W/P;cv.height=H/P;
+stage.insertBefore(cv,stage.firstChild);
+const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const tv=document.createElement('canvas');tv.id='txt';tv.width=W;tv.height=H;
+stage.insertBefore(tv,cv.nextSibling);
+const gt=tv.getContext('2d');
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const smooth=x=>{x=clamp01(x);return x*x*(3-2*x)};
+const S=[0.4,9.72,21.11,33.99,43.62,54.05]; // segment starts, updated from VO
+function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function poly(pts,c){g.fillStyle=c;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();g.fill()}
+function presenter(x,y,s,bob,arm){
+  const u=s; y+=bob;
+  R(x+2*u,y,8*u,2*u,'#2b2118');
+  R(x+1*u,y+2*u,10*u,7*u,'#f2c094');
+  R(x+1*u,y+2*u,2*u,4*u,'#2b2118');R(x+9*u,y+2*u,2*u,4*u,'#2b2118');
+  R(x+2*u,y+4*u,3*u,3*u,'#14102e');R(x+7*u,y+4*u,3*u,3*u,'#14102e');
+  R(x+3*u,y+5*u,1*u,1*u,'#7fd4ff');R(x+8*u,y+5*u,1*u,1*u,'#7fd4ff');
+  R(x+5*u,y+5*u,2*u,1*u,'#14102e');R(x+5*u,y+8*u,2*u,1*u,'#b06a3b');
+  R(x+2*u,y+9*u,8*u,2*u,'#f2c094');
+  R(x+1*u,y+11*u,10*u,9*u,'#37c978');R(x+5*u,y+11*u,2*u,9*u,'#2aa862');R(x+3*u,y+16*u,6*u,3*u,'#2aa862');
+  if(arm===1){R(x+11*u,y+12*u,6*u,3*u,'#37c978');R(x+17*u,y+12*u,2*u,3*u,'#f2c094')}
+  else if(arm===2){R(x-3*u,y+5*u,3*u,7*u,'#37c978');R(x-3*u,y+3*u,3*u,2*u,'#f2c094');R(x+11*u,y+12*u,3*u,7*u,'#37c978')}
+  else{R(x-2*u,y+12*u,3*u,7*u,'#37c978');R(x+11*u,y+12*u,3*u,7*u,'#37c978')}
+  R(x+2*u,y+20*u,3*u,6*u,'#2b3a67');R(x+7*u,y+20*u,3*u,6*u,'#2b3a67');
+  R(x+1*u,y+26*u,4*u,2*u,'#fff');R(x+7*u,y+26*u,4*u,2*u,'#fff');
+}
+function T(txt,x,y,size=6,color='#fff',align='left',weight=600){
+  gt.fillStyle=color;gt.font=weight+' '+(size*P*0.88)+'px Poppins';gt.textAlign=align;
+  gt.shadowColor='rgba(0,0,0,.45)';gt.shadowOffsetY=2;gt.fillText(txt,x*P,y*P);gt.shadowOffsetY=0;
+}
+function bubble(x,y,w,c,lines,tc='#14102e'){
+  const h=8+lines.length*7.5;R(x,y,w,h,c);
+  lines.forEach((txt,i)=>T(txt,x+5,y+11+i*7.5,5.6,tc));
+  return h;
+}
+// stylized island shapes (180x320 space), map band y~58..178
+const SUM=[[16,78],[30,64],[44,82],[58,112],[66,132],[56,138],[40,112],[24,94]];
+const JAV=[[60,154],[104,147],[148,145],[160,152],[152,161],[96,164],[64,162]];
+const KAL=[[104,62],[134,54],[154,70],[150,98],[128,110],[106,100],[98,80]];
+const MAL=[[48,42],[62,40],[72,60],[66,82],[54,70],[48,56]];
+const BALI=[[164,156],[172,154],[174,160],[166,162]];
+const SHELF=[[12,66],[44,38],[86,34],[142,42],[166,72],[162,128],[170,168],[52,172],[38,144],[10,104]];
+function island(pts){poly(pts,'#e8d28a');const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  poly(pts.map(p=>[cx+(p[0]-cx)*.82,cy+(p[1]-cy)*.82]),'#3fae5a')}
+function mapScene(k,t,labels){
+  g.save();g.translate(0,12);
+  // sea
+  R(6,52,168,132,'#1d5f9e');
+  for(let i=0;i<26;i++){const x=10+((i*53)%158),y=58+((i*37)%118);R(x,y,5,1,'#2f7fc4')}
+  // shelf land emerges with k (0=now,1=sundaland)
+  if(k>0.02){g.globalAlpha=k;poly(SHELF,'#cdb877');g.globalAlpha=1;
+    // rivers on shelf
+    g.strokeStyle='rgba(47,127,196,'+(0.85*k)+')';g.lineWidth=2;
+    [[70,60,66,120],[96,58,104,128],[128,66,120,130]].forEach(r=>{g.beginPath();g.moveTo(r[0],r[1]);g.quadraticCurveTo(r[0]-8,(r[1]+r[3])/2,r[2],r[3]);g.stroke()});}
+  [SUM,JAV,KAL,MAL,BALI].forEach(island);
+  // volcano dots on java/sumatra
+  [[84,154],[112,152],[138,150],[40,96],[52,118]].forEach(p=>{poly([[p[0]-4,p[1]+3],[p[0],p[1]-5],[p[0]+4,p[1]+3]],'#7a4a2b')});
+  if(labels){
+    T('SUMATRA',30,96,6.2,'#fff','center');
+    T('JAWA',112,170,6.2,'#fff','center');
+    T('KALIMANTAN',128,96,5.6,'#fff','center');
+    if(k<0.4)T('SELAT SUNDA',56,158,5.2,'#bfe3ff','center');
+  }
+  g.restore();
+}
+function elephant(x,y,s,step){
+  const c='#9aa7b8',d='#7c8a9c';
+  R(x,y,20*s,11*s,c);R(x+18*s,y+2*s,7*s,8*s,c); // body+head
+  R(x+24*s,y+6*s,3*s,9*s,d); // trunk
+  R(x+15*s,y+1*s,6*s,7*s,d); // ear
+  const l1=step>0?2*s:0,l2=step>0?0:2*s;
+  R(x+2*s,y+11*s,4*s,8*s-l1,c);R(x+8*s,y+11*s,4*s,8*s-l2,c);
+  R(x+15*s,y+11*s,4*s,8*s-l2,c);R(x+20*s,y+11*s,3*s,8*s-l1,c);
+  R(x-3*s,y+2*s,3*s,7*s,d); // tail
+}
+function tree(x,y,s){R(x+2*s,y+6*s,2*s,6*s,'#7a4a2b');R(x,y,7*s,7*s,'#2e8b47');R(x+1*s,y-3*s,5*s,4*s,'#3fae5a')}
+const caps=[0,1,2,3,4,5].map(i=>document.getElementById('c'+i));
+const dots=[...document.querySelectorAll('#dots span')];
+function seek(t){
+  gt.clearRect(0,0,W,H);
+  R(0,0,180,320,'#12294d');
+  for(let i=0;i<60;i++){const x=(i*47)%180,y=(i*83)%320;R(x,y,1,1,i%3?'#24457a':'#35619e')}
+  R(0,262,180,58,'#0b1a33');R(0,262,180,2,'#ffd54f');
+  const seg=t<S[1]?0:t<S[2]?1:t<S[3]?2:t<S[4]?3:t<S[5]?4:5;
+  const bob=Math.sin(t*3)*1.2;
+  const lt=t-S[seg];
+  if(seg===0){
+    mapScene(0,t,true);
+    const fl=Math.sin(t*2.4)*3;
+    if(t>2.2)T('?',152,120+fl,34,'#ffd54f','center',700);
+    if(t>3.4)bubble(58,196,64,'#fff',['Dulu nyambung','jadi satu?']);
+    presenter(24,196,2.1,bob,t>2?1:0);
+  }else if(seg===1){
+    const k=smooth((lt-1.2)/5.5);
+    // ice caps + snow
+    poly([[0,52],[60,34],[120,40],[180,30],[180,52]],'#eaf6ff');
+    for(let i=0;i<40;i++){const x=(i*41+((t*14)%41))%180,y=54+((i*29+t*22)%120);R(x,y,2,2,'#ffffff')}
+    mapScene(k,t,false);
+    bubble(12,192,72,'#eaf6ff',['20.000 tahun lalu','Zaman es puncak']);
+    // sea level gauge
+    R(140,192,30,58,'#0b1a33');R(140,192,30,2,'#ffd54f');
+    const lvl=lerp(46,8,k);R(146,192+58-lvl,18,lvl,'#2f7fc4');
+    T('LAUT',155,201,5.4,'#fff','center');
+    T('-120 m',155,211,5.8,'#ffd54f','center');
+    presenter(84,198,2.0,bob,1);
+  }else if(seg===2){
+    mapScene(1,t,true);
+    const names=['Sumatra','Jawa','Kalimantan','Malaya'];
+    names.forEach((n,i)=>{if(lt>1+i*1.1){const x=10+i*43;R(x,192,40,20,'#173a24');R(x,192,40,2,'#37c978');
+      T('✓',x+20,203,7,'#37c978','center');T(n,x+20,210.5,4.9,'#fff','center')}});
+    presenter(14,213,1.25,bob,2);
+  }else if(seg===3){
+    mapScene(1,t,false);
+    tree(30,132,1.4);tree(140,128,1.4);tree(96,108,1.2);
+    const ex=lerp(18,104,smooth(lt/6.5));
+    elephant(ex,134,1.5,Math.sin(t*7)>0?1:0);
+    // dashed walking path
+    for(let i=0;i<9;i++){if(lt>i*.6)R(24+i*12,172,7,2,'#ffd54f')}
+    bubble(44,190,92,'#fff',['Hewan mirip di banyak pulau','Dulu: jalan kaki menyeberang']);
+    presenter(140,213,1.25,bob,1);
+  }else if(seg===4){
+    const k=1-smooth((lt-1)/6);
+    // sun + melt
+    g.fillStyle='#ffd54f';g.beginPath();g.arc(158,34,13,0,7);g.fill();
+    for(let i=0;i<8;i++){const a=t*.6+i*Math.PI/4;R(158+Math.cos(a)*18-2,34+Math.sin(a)*18-2,4,4,'#ffab2e')}
+    poly([[0,52],[70,38],[130,44],[180,36],[180,52]],'#eaf6ff');
+    for(let i=0;i<14;i++){const x=14+i*12,y=54+((t*30+i*17)%26);R(x,y,2,5,'#7fd4ff')}
+    mapScene(k,t,false);
+    bubble(12,192,76,'#fff',['Iklim menghangat','Es mencair, laut naik']);
+    R(140,192,30,58,'#0b1a33');R(140,192,30,2,'#ffd54f');
+    const lvl=lerp(46,8,k);R(146,192+58-lvl,18,lvl,'#2f7fc4');
+    T('LAUT',155,201,5.4,'#fff','center');T('naik lagi',155,211,5.2,'#ffd54f','center');
+    presenter(84,198,2.0,bob,0);
+  }else{
+    mapScene(0,t,true);
+    // dashed sundaland outline
+    g.strokeStyle='#ffd54f';g.lineWidth=2;g.setLineDash([5,4]);
+    g.beginPath();g.moveTo(SHELF[0][0],SHELF[0][1]+12);SHELF.forEach(p=>g.lineTo(p[0],p[1]+12));g.closePath();g.stroke();g.setLineDash([]);
+    if(lt>2.5)T('bekas Sundaland',92,60,6,'#ffd54f','center');
+    presenter(14,213,1.25,bob,2);
+  }
+  // overlays
+  document.getElementById('title').style.opacity=(seg===0&&t>0.7&&t<S[1]-0.6)?1:0;
+  document.getElementById('lab1').style.opacity=(seg===2&&lt>0.8)?1:0;
+  document.getElementById('endcard').style.opacity=(seg===5&&lt>3.2)?1:0;
+  caps.forEach((c,i)=>{c.style.opacity=(i===seg&&lt>0.15)?1:0});
+  dots.forEach((d,i)=>d.className=i<=seg?'on':'');
+  document.getElementById('fade').style.opacity=String(Math.max(0,1-t/0.5)+smooth((t-(DUR-0.6))/0.6));
+}
+window.__timelines=window.__timelines||{};
+window.__timelines['sundaland']={paused:true,time:0,duration:()=>DUR,seek,play:()=>{},pause:()=>{}};
+window.__seek=seek;window.__ready=true;
+seek(0);
+</script></body></html>
