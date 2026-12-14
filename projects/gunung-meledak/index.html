@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Poppins;src:url(poppins-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Poppins;src:url(poppins-latin-600-normal.woff2);font-weight:600}
+html,body{margin:0;background:#87ceeb}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;font-family:Poppins,sans-serif}
+canvas{display:block}
+.cap{position:absolute;bottom:16px;left:140px;width:1000px;text-align:center;color:#fff;font-size:29px;font-weight:600;line-height:1.35;opacity:0;text-shadow:0 3px 16px rgba(0,0,0,.9);background:rgba(20,16,40,.45);border-radius:18px;padding:12px 20px;box-sizing:border-box}
+#title{position:absolute;top:64px;left:0;width:1280px;text-align:center;color:#fff;opacity:0;text-shadow:0 4px 26px rgba(0,0,0,.55)}
+#title .big{font-size:52px;font-weight:600;letter-spacing:2px}
+#title .sub{font-size:24px;letter-spacing:5px;margin-top:8px}
+#fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
+</style></head><body>
+<div id="stage" data-composition-id="gunung" data-width="1280" data-height="720" data-fps="24" data-duration="35">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="title"><div class="big">KENAPA GUNUNG BISA MELEDAK?</div><div class="sub">RAHASIANYA ADA DI BAWAH KAKI KITA</div></div>
+  <div class="cap" id="c0">Kenapa gunung bisa meledak? Jawabannya ada jauh di bawah kaki kita.</div>
+  <div class="cap" id="c1">Di dalam bumi ada magma — batuan cair yang sangat panas dan penuh gas.</div>
+  <div class="cap" id="c2">Magma naik ke kantong di bawah gunung. Tekanannya bertambah, seperti soda yang dikocok!</div>
+  <div class="cap" id="c3">Saat tekanan terlalu besar, batuan di atasnya retak dan tidak kuat menahan…</div>
+  <div class="cap" id="c4">BOOM! Gas dan magma menyembur jadi letusan. Gunung meledak karena tekanan dari dalam bumi.</div>
+  <div id="fade"></div>
+</div>
+<script>
+const W=1280,H=720,DUR=35;
+const ctx=document.getElementById('cv').getContext('2d');
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const smooth=x=>{x=clamp01(x);return x*x*(3-2*x)};
+const fadeIO=(t,a,b)=>smooth((t-a)/.5)*(1-smooth((t-b)/.5));
+// seeded random
+function rnd(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+const caps=[[0,.4,6.4],[1,6.8,13.4],[2,13.6,20.2],[3,20.4,26.6],[4,26.8,34.6]].map(([i,a,b])=>({el:document.getElementById('c'+i),a,b}));
+const titleEl=document.getElementById('title'),fadeEl=document.getElementById('fade');
+
+function draw(t){
+  // phases
+  const cut=smooth((t-5.2)/1.6);            // cutaway reveal
+  const rise=smooth((t-12.5)/6.5);          // magma rising
+  const press=clamp01((t-12.5)/13.5);       // pressure 0..1
+  const crack=smooth((t-20.5)/5.5);
+  const erupt=smooth((t-27.1)/.7);
+  const shake=(t>19&&t<27.1)?Math.pow(clamp01((t-19)/8),2)*5:(t>=27.1&&t<29?7*(1-(t-27.1)/1.9):0);
+  const sx=Math.sin(t*47)*shake, sy=Math.cos(t*39)*shake*.7;
+  ctx.save();ctx.translate(sx,sy);
+
+  // sky (darkens with ash after eruption)
+  const ash=smooth((t-27.5)/4);
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,`rgb(${lerp(64,70,ash)|0},${lerp(150,72,ash)|0},${lerp(230,80,ash)|0})`);
+  sky.addColorStop(.6,`rgb(${lerp(170,120,ash)|0},${lerp(220,105,ash)|0},${lerp(245,95,ash)|0})`);
+  sky.addColorStop(1,`rgb(${lerp(255,150,ash)|0},${lerp(230,120,ash)|0},${lerp(190,100,ash)|0})`);
+  ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,H+40);
+  // sun
+  ctx.fillStyle=`rgba(255,214,90,${1-ash*.75})`;
+  ctx.beginPath();ctx.arc(1120,110,52,0,7);ctx.fill();
+  ctx.fillStyle=`rgba(255,230,150,${.35*(1-ash)})`;
+  ctx.beginPath();ctx.arc(1120,110,84,0,7);ctx.fill();
+  // clouds
+  ctx.fillStyle=`rgba(255,255,255,${.9-ash*.4})`;
+  for(let i=0;i<6;i++){const cx=((rnd(i)*1400+t*(6+i*2))%1500)-110,cy=60+rnd(i+9)*130,s=.7+rnd(i+3)*.8;
+    ctx.beginPath();ctx.ellipse(cx,cy,70*s,24*s,0,0,7);ctx.ellipse(cx+45*s,cy+6,50*s,19*s,0,0,7);ctx.ellipse(cx-48*s,cy+8,46*s,17*s,0,0,7);ctx.fill();}
+
+  const groundY=470, peakX=640, peakY=190;
+  // distant hills
+  ctx.fillStyle='#7fae6d';
+  ctx.beginPath();ctx.moveTo(-20,groundY);
+  for(let x=-20;x<=W+20;x+=40)ctx.lineTo(x,groundY-40-Math.abs(Math.sin(x*.006+2))*90);
+  ctx.lineTo(W+20,groundY);ctx.closePath();ctx.fill();
+
+  // underground layers (revealed by cutaway sliding front panel down)
+  const panelY=lerp(groundY,H+10,cut); // front earth panel top edge
+  // deep earth base
+  const eg=ctx.createLinearGradient(0,groundY,0,H);
+  eg.addColorStop(0,'#8a5a3b');eg.addColorStop(.45,'#6e4230');eg.addColorStop(1,'#3d2318');
+  ctx.fillStyle=eg;ctx.fillRect(-20,groundY,W+40,H-groundY+20);
+  // strata lines
+  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=3;
+  for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(-20,groundY+i*50);
+    for(let x=-20;x<=W+20;x+=60)ctx.lineTo(x,groundY+i*50+Math.sin(x*.01+i)*7);ctx.stroke();}
+  // rocks underground
+  ctx.fillStyle='rgba(0,0,0,.22)';
+  for(let i=0;i<46;i++){const rx=rnd(i+40)*W,ry=groundY+24+rnd(i+80)*(H-groundY-50),rs=5+rnd(i+7)*13;
+    if(Math.abs(rx-peakX)<95&&ry>groundY+30)continue;
+    ctx.beginPath();ctx.ellipse(rx,ry,rs,rs*.7,rnd(i)*3,0,7);ctx.fill();}
+
+  // magma chamber
+  const chX=peakX,chY=598,chR=140+press*26+Math.sin(t*3)*3;
+  const mg=ctx.createRadialGradient(chX,chY,10,chX,chY,chR);
+  mg.addColorStop(0,'#fff3a0');mg.addColorStop(.35,'#ffb020');mg.addColorStop(.7,'#f45d04');mg.addColorStop(1,'rgba(180,30,0,0)');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(chX,chY,chR,chR*.52,0,0,7);ctx.fill();
+  // chamber bubbles
+  for(let i=0;i<26;i++){const bx=chX+(rnd(i+200)-.5)*chR*1.5,by=chY+((rnd(i+300)*90+t*(14+rnd(i)*22))%90)-45;
+    ctx.fillStyle=`rgba(255,240,170,${.5+rnd(i)*.5})`;
+    ctx.beginPath();ctx.arc(bx,by,2.5+rnd(i+5)*5,0,7);ctx.fill();}
+  // conduit magma column rising
+  const colTop=lerp(chY-40,peakY+16,rise);
+  const cg=ctx.createLinearGradient(0,colTop,0,chY);
+  cg.addColorStop(0,'#ffd23f');cg.addColorStop(.5,'#fb8500');cg.addColorStop(1,'#e63900');
+  ctx.fillStyle=cg;
+  const cw=26+press*20;
+  ctx.beginPath();
+  ctx.moveTo(peakX-cw,chY);
+  for(let y=chY;y>=colTop;y-=18)ctx.lineTo(peakX-cw+Math.sin(y*.05+t*4)*5,y);
+  ctx.lineTo(peakX+cw,colTop);
+  for(let y=colTop;y<=chY;y+=18)ctx.lineTo(peakX+cw+Math.sin(y*.05+t*4+2)*5,y);
+  ctx.closePath();ctx.fill();
+  // gas bubbles in conduit (soda!)
+  if(rise>0.05)for(let i=0;i<30;i++){const p=((rnd(i+400)+t*(.12+press*.35))%1);
+    const by=lerp(chY,colTop+8,p),bx=peakX+(rnd(i+500)-.5)*cw*1.3;
+    ctx.fillStyle='rgba(255,255,220,.85)';
+    ctx.beginPath();ctx.arc(bx,by,2+p*5+press*3,0,7);ctx.fill();}
+
+  // volcano cone
+  const cone=ctx.createLinearGradient(peakX-330,0,peakX+330,0);
+  cone.addColorStop(0,'#5d6d5a');cone.addColorStop(.5,'#7d8f74');cone.addColorStop(1,'#4c5b4c');
+  ctx.fillStyle=cone;
+  ctx.beginPath();
+  ctx.moveTo(peakX-345,groundY+4);
+  ctx.quadraticCurveTo(peakX-150,peakY+70,peakX-58,peakY+6);
+  ctx.lineTo(peakX+58,peakY+6);
+  ctx.quadraticCurveTo(peakX+150,peakY+70,peakX+345,groundY+4);
+  ctx.closePath();ctx.fill();
+  // cone shading stripes
+  ctx.strokeStyle='rgba(0,0,0,.14)';ctx.lineWidth=10;
+  for(let i=-3;i<=3;i++){if(!i)continue;ctx.beginPath();
+    ctx.moveTo(peakX+i*16,peakY+14);
+    ctx.quadraticCurveTo(peakX+i*62,peakY+150,peakX+i*96,groundY);ctx.stroke();}
+  // crater
+  ctx.fillStyle='#3a3a3a';ctx.beginPath();ctx.ellipse(peakX,peakY+8,60,15,0,0,7);ctx.fill();
+  const lavaGlow=clamp01(rise*1.2-0.15);
+  if(lavaGlow>0){ctx.fillStyle=`rgba(255,${120+Math.sin(t*6)*30|0},20,${lavaGlow})`;
+    ctx.beginPath();ctx.ellipse(peakX,peakY+8,44,10,0,0,7);ctx.fill();}
+  // snow/green cap ring
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(peakX,peakY+10,62,16,0,Math.PI*.15,Math.PI*.85);ctx.stroke();
+
+  // conduit visible inside cone (cutaway)
+  if(rise>0.02){ctx.save();ctx.beginPath();
+    ctx.moveTo(peakX-345,groundY+4);ctx.quadraticCurveTo(peakX-150,peakY+70,peakX-58,peakY+6);
+    ctx.lineTo(peakX+58,peakY+6);ctx.quadraticCurveTo(peakX+150,peakY+70,peakX+345,groundY+4);ctx.closePath();ctx.clip();
+    ctx.fillStyle=cg;const cw2=cw*.8;ctx.beginPath();
+    ctx.moveTo(peakX-cw2,groundY+6);
+    for(let y=groundY;y>=colTop;y-=16)ctx.lineTo(peakX-cw2+Math.sin(y*.05+t*4)*4,y);
+    ctx.lineTo(peakX+cw2,colTop);
+    for(let y=colTop;y<=groundY;y+=16)ctx.lineTo(peakX+cw2+Math.sin(y*.05+t*4+2)*4,y);
+    ctx.closePath();ctx.fill();
+    for(let i=0;i<22;i++){const p=((rnd(i+400)+t*(.12+press*.35))%1);
+      const by=lerp(groundY,colTop+8,p);if(by<peakY)continue;
+      ctx.fillStyle='rgba(255,255,220,.9)';ctx.beginPath();
+      ctx.arc(peakX+(rnd(i+500)-.5)*cw2*1.2,by,2+p*4+press*3,0,7);ctx.fill();}
+    ctx.restore();}
+  // cracks on cone
+  if(crack>0){ctx.strokeStyle=`rgba(255,90,20,${.35+crack*.65})`;ctx.lineWidth=3.5;
+    for(let i=0;i<7;i++){const dir=i<3?-1:1,off=(i%3)*38+14;let x=peakX+dir*off,y=peakY+22;
+      ctx.beginPath();ctx.moveTo(x,y);
+      const segs=5;
+      for(let s=1;s<=segs;s++){const k=s/segs;if(k>crack)break;
+        x+=dir*(16+rnd(i*10+s)*22);y+=34+rnd(i*20+s)*16;ctx.lineTo(x,y);}
+      ctx.stroke();}}
+
+  // trees & houses on slopes/ground
+  function tree(x,y,s){ctx.fillStyle='#6b4423';ctx.fillRect(x-3*s,y-16*s,6*s,16*s);
+    ctx.fillStyle='#2e7d32';ctx.beginPath();
+    ctx.moveTo(x,y-58*s);ctx.lineTo(x-20*s,y-14*s);ctx.lineTo(x+20*s,y-14*s);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,y-74*s);ctx.lineTo(x-15*s,y-34*s);ctx.lineTo(x+15*s,y-34*s);ctx.closePath();ctx.fill();}
+  for(let i=0;i<16;i++){const x=40+rnd(i+600)*1200;if(Math.abs(x-peakX)<300)continue;
+    tree(x,groundY+6+rnd(i)*10,.8+rnd(i+2)*.7);}
+  tree(peakX-270,groundY-58,.9);tree(peakX+285,groundY-66,1);tree(peakX-215,groundY-118,.7);tree(peakX+230,groundY-128,.75);
+  // houses
+  for(const hx of [150,1080]){ctx.fillStyle='#fff3e0';ctx.fillRect(hx,groundY-38,64,40);
+    ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(hx-8,groundY-38);ctx.lineTo(hx+32,groundY-72);ctx.lineTo(hx+72,groundY-38);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#5d4037';ctx.fillRect(hx+24,groundY-24,16,26);}
+
+  // front earth panel (slides away for cutaway)
+  if(cut<1){ctx.fillStyle='#79a85b';ctx.fillRect(-20,panelY,W+40,H-panelY+20);
+    ctx.fillStyle='#8a5a3b';ctx.fillRect(-20,panelY+16,W+40,H-panelY);
+    ctx.fillStyle='rgba(0,0,0,.15)';
+    for(let i=0;i<30;i++){ctx.beginPath();ctx.ellipse(rnd(i+700)*W,panelY+40+rnd(i+800)*180,10+rnd(i)*16,7,0,0,7);ctx.fill();}}
+
+  // labels with leader lines
+  ctx.font='600 25px Poppins';ctx.textAlign='left';
+  function label(x,y,tx,ty,text,col){const a=smooth((t-6.2)/1);
+    if(a<=0)return;ctx.globalAlpha=a;
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+    const wdt=ctx.measureText(text).width+28;
+    ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(tx-8,ty-30,wdt,44,12);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillText(text,tx+6,ty+2);ctx.globalAlpha=1;}
+  if(t>6&&t<26.8){
+    label(chX-90,chY-6,105,540,'KANTONG MAGMA','#e65100');
+    if(rise>.25)label(peakX+18,lerp(chY,colTop,.55),900,425,'MAGMA NAIK','#ef6c00');
+    if(t>13.5)label(peakX-30,peakY+60,150,300,'GAS = TEKANAN!','#c62828');
+  }
+
+  // pressure gauge
+  if(t>12.8&&t<28.5){const gx=1130,gy=560,gr=86,a=smooth((t-12.8)/.8)*(1-smooth((t-27.8)/.7));
+    ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(255,255,255,.94)';ctx.beginPath();ctx.arc(gx,gy,gr,0,7);ctx.fill();
+    ctx.strokeStyle='#37474f';ctx.lineWidth=6;ctx.stroke();
+    for(let i=0;i<=10;i++){const ang=Math.PI*.75+i*(Math.PI*1.5/10);
+      ctx.strokeStyle=i>7?'#d32f2f':'#607d8b';ctx.lineWidth=i%5?3:5;
+      ctx.beginPath();ctx.moveTo(gx+Math.cos(ang)*(gr-16),gy+Math.sin(ang)*(gr-16));
+      ctx.lineTo(gx+Math.cos(ang)*(gr-4),gy+Math.sin(ang)*(gr-4));ctx.stroke();}
+    const na=Math.PI*.75+press*Math.PI*1.5;
+    ctx.strokeStyle='#d32f2f';ctx.lineWidth=7;ctx.beginPath();
+    ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(na)*(gr-24),gy+Math.sin(na)*(gr-24));ctx.stroke();
+    ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(gx,gy,10,0,7);ctx.fill();
+    ctx.font='600 21px Poppins';ctx.textAlign='center';ctx.fillText('TEKANAN',gx,gy+52);
+    ctx.globalAlpha=1;}
+
+  // smoke puffs before eruption
+  if(t>17&&t<27.2)for(let i=0;i<12;i++){const p=((t-17)*.14+rnd(i+900))%1;
+    const px=peakX+(rnd(i+950)-.5)*70+p*90,py=peakY-p*150,pr=14+p*46;
+    ctx.fillStyle=`rgba(120,120,130,${(1-p)*.5})`;
+    ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.fill();}
+
+  // eruption
+  if(erupt>0){
+    const et=t-27.1;
+    // ash column
+    for(let i=0;i<60;i++){const p=((et*.22)+rnd(i+1000))%1;
+      const px=peakX+Math.sin(p*9+i)*36*p+p*p*190,py=peakY+6-p*330*erupt,pr=(16+p*86)*erupt;
+      ctx.fillStyle=`rgba(${80+p*55|0},${75+p*40|0},${82+p*38|0},${(1-p)*.75*erupt})`;
+      ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.fill();}
+    // lava fountain particles
+    for(let i=0;i<190;i++){const seed=rnd(i+1100),ang=-Math.PI/2+(seed-.5)*.95;
+      const sp=260+rnd(i+1200)*340,lt=(et*(0.55+rnd(i+1300)*.5)+seed*2)%1.6;
+      const px=peakX+Math.cos(ang)*sp*lt,py=peakY+Math.sin(ang)*sp*lt+300*lt*lt;
+      if(py>groundY+30)continue;
+      const heat=1-lt/1.6;
+      ctx.fillStyle=heat>.6?'#ffe082':heat>.3?'#fb8500':'#d84315';
+      ctx.beginPath();ctx.arc(px,py,3.5+heat*7,0,7);ctx.fill();}
+    // lava flows down slopes
+    const flow=smooth((t-27.6)/4.5);
+    for(const dir of[-1,1]){ctx.strokeStyle='#f4511e';ctx.lineWidth=17;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(peakX+dir*30,peakY+14);
+      const pts=[[dir*95,80],[dir*150,155],[dir*225,225],[dir*320,278]];
+      let prev=[dir*30,14];
+      for(let s=0;s<pts.length;s++){const k=(s+1)/pts.length;
+        if(flow<k){const f=(flow-(k-1/pts.length))*pts.length;
+          ctx.lineTo(peakX+lerp(prev[0],pts[s][0],f),peakY+lerp(prev[1],pts[s][1],f));break;}
+        ctx.lineTo(peakX+pts[s][0],peakY+pts[s][1]);prev=pts[s];}
+      ctx.stroke();
+      ctx.strokeStyle='#ffb300';ctx.lineWidth=6;ctx.stroke();}
+    // BOOM text burst
+    const ba=clamp01(1-Math.abs(et-.55)/.8);
+    if(ba>0){ctx.save();ctx.translate(peakX,peakY-150);ctx.rotate(-.06);
+      const sc=.6+smooth(et/.35)*.7;ctx.scale(sc,sc);
+      ctx.font='600 92px Poppins';ctx.textAlign='center';
+      ctx.globalAlpha=ba;ctx.lineWidth=14;ctx.strokeStyle='#b71c1c';
+      ctx.strokeText('BOOM!',0,0);ctx.fillStyle='#ffeb3b';ctx.fillText('BOOM!',0,0);
+      ctx.restore();ctx.globalAlpha=1;}
+  }
+  ctx.restore();
+
+  for(const c of caps)c.el.style.opacity=fadeIO(t,c.a,c.b);
+  titleEl.style.opacity=fadeIO(t,.4,5.2);
+  fadeEl.style.opacity=Math.max(clamp01(1-t/1.2),clamp01((t-34.2)/.8));
+}
+function seek(t){draw(Math.max(0,Math.min(DUR,t)))}
+window.__timelines=window.__timelines||{};
+window.__timelines['gunung']={paused:true,time:0,duration:()=>DUR,seek,play:()=>{},pause:()=>{}};
+window.__seek=seek;window.__ready=true;
+seek(0);
+</script></body></html>
