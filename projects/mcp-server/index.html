@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Poppins;src:url(poppins-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Poppins;src:url(poppins-latin-600-normal.woff2);font-weight:600}
+html,body{margin:0;background:#14102e}
+#stage{position:relative;width:720px;height:1280px;overflow:hidden;font-family:Poppins,sans-serif;background:#1b1540}
+canvas{display:block;image-rendering:pixelated;width:720px;height:1280px}
+#brand{position:absolute;top:34px;left:0;width:720px;text-align:center;color:#ffd54f;font-weight:600;font-size:25px;letter-spacing:6px;text-shadow:0 3px 0 #00000066}
+#dots{position:absolute;top:78px;left:0;width:720px;text-align:center}
+#dots span{display:inline-block;width:12px;height:12px;background:rgba(255,255,255,.35);margin:0 6px}
+#dots span.on{background:#ffd54f}
+#title{position:absolute;top:130px;left:0;width:720px;text-align:center;color:#fff;opacity:0}
+#title .big{font-size:58px;font-weight:600;line-height:1.15;text-shadow:0 5px 0 #00000055}
+#title .hl{color:#ffd54f}
+.cap{position:absolute;bottom:44px;left:46px;width:628px;text-align:center;color:#fff;font-size:31px;font-weight:600;line-height:1.4;opacity:0;background:rgba(12,8,36,.72);border:4px solid #ffd54f;padding:18px 22px;box-sizing:border-box}
+.lab{position:absolute;color:#14102e;background:#ffd54f;font-weight:600;font-size:24px;padding:6px 16px;opacity:0;white-space:nowrap;box-shadow:5px 5px 0 #00000055}
+#endcard{position:absolute;top:600px;left:0;width:720px;text-align:center;color:#fff;opacity:0}
+#endcard .big{font-size:52px;font-weight:600;line-height:1.2;text-shadow:0 5px 0 #00000055}
+#endcard .sub{font-size:28px;margin-top:16px;color:#ffd54f;font-weight:600}
+#fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
+</style></head><body>
+<div id="stage" data-composition-id="mcp" data-width="720" data-height="1280" data-fps="24" data-duration="46.5">
+  <div id="brand">NGOBROL AI</div>
+  <div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div id="title"><div class="big">CARA KERJA<br><span class="hl">MCP SERVER</span></div></div>
+  <div class="lab" id="lab1" style="left:96px;top:430px">AI = KARYAWAN PINTAR</div>
+  <div class="lab" id="lab2" style="left:210px;top:430px">MCP = PELAYAN</div>
+  <div class="lab" id="lab3" style="left:150px;top:300px">MENU TOOLS</div>
+  <div id="endcard"><div class="big">Colok sekali,<br>AI langsung kerja!</div><div class="sub">Kamu sudah pakai MCP belum?</div></div>
+  <div class="cap" id="c0">Kenapa AI bisa buka file, cek kalender, bahkan menjalankan tools? Jawabannya: MCP server.</div>
+  <div class="cap" id="c1">Bayangkan AI itu karyawan pintar, tapi terkunci di dalam ruangan.</div>
+  <div class="cap" id="c2">Nah, MCP itu pelayannya. AI cukup bilang mau apa.</div>
+  <div class="cap" id="c3">Dapurnya adalah MCP server, isinya tools yang terdaftar rapi seperti menu.</div>
+  <div class="cap" id="c4">AI meminta, MCP client meneruskan, server menjalankan, hasilnya kembali ke AI.</div>
+  <div class="cap" id="c5">Satu standar untuk semua. Kamu sudah pakai MCP belum?</div>
+  <div id="fade"></div>
+</div>
+<script>
+// Pixel-art explainer, original artwork. Low-res buffer scaled up.
+const W=720,H=1280,DUR=46.5,P=4; // pixel size
+const stage=document.getElementById('stage');
+const cv=document.createElement('canvas');cv.width=W/P;cv.height=H/P;
+stage.insertBefore(cv,stage.firstChild);
+const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const smooth=x=>{x=clamp01(x);return x*x*(3-2*x)};
+const fadeIO=(t,a,b)=>smooth((t-a)/.45)*(1-smooth((t-b)/.45));
+const pop=(t,a)=>{const k=clamp01((t-a)/.35);return 1+Math.sin(k*Math.PI)*.18};
+// segment starts
+const S=[0.4,7.9,16.3,22.4,31.5,39.7];
+function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+// pixel presenter: glasses, no eyes (user rule), hoodie
+function presenter(x,y,s,bob,arm){
+  const u=s; y+=bob;
+  R(x+2*u,y,8*u,2*u,'#2b2118');            // hair top
+  R(x+1*u,y+2*u,10*u,7*u,'#f2c094');       // face
+  R(x+1*u,y+2*u,2*u,4*u,'#2b2118');R(x+9*u,y+2*u,2*u,4*u,'#2b2118');
+  // glasses
+  R(x+2*u,y+4*u,3*u,3*u,'#14102e');R(x+7*u,y+4*u,3*u,3*u,'#14102e');
+  R(x+3*u,y+5*u,1*u,1*u,'#7fd4ff');R(x+8*u,y+5*u,1*u,1*u,'#7fd4ff');
+  R(x+5*u,y+5*u,2*u,1*u,'#14102e');
+  R(x+5*u,y+8*u,2*u,1*u,'#b06a3b');        // mouth
+  R(x+2*u,y+9*u,8*u,2*u,'#f2c094');        // neck
+  R(x+1*u,y+11*u,10*u,9*u,'#37c978');      // hoodie
+  R(x+5*u,y+11*u,2*u,9*u,'#2aa862');
+  R(x+3*u,y+16*u,6*u,3*u,'#2aa862');       // pocket
+  // arms: arm 0 down, 1 point right, 2 wave
+  if(arm===1){R(x+11*u,y+12*u,6*u,3*u,'#37c978');R(x+17*u,y+12*u,2*u,3*u,'#f2c094')}
+  else if(arm===2){R(x-3*u,y+5*u,3*u,7*u,'#37c978');R(x-3*u,y+3*u,3*u,2*u,'#f2c094');R(x+11*u,y+12*u,3*u,7*u,'#37c978')}
+  else{R(x-2*u,y+12*u,3*u,7*u,'#37c978');R(x+11*u,y+12*u,3*u,7*u,'#37c978')}
+  R(x+2*u,y+20*u,3*u,6*u,'#2b3a67');R(x+7*u,y+20*u,3*u,6*u,'#2b3a67'); // legs
+  R(x+1*u,y+26*u,4*u,2*u,'#fff');R(x+7*u,y+26*u,4*u,2*u,'#fff');       // shoes
+}
+function robot(x,y,s,bob){
+  y+=bob;
+  R(x+4*s,y-3*s,1*s,3*s,'#ffd54f');R(x+3*s,y-5*s,3*s,2*s,'#ff5722'); // antenna
+  R(x,y,9*s,7*s,'#dfe6f2');R(x+1*s,y+2*s,7*s,3*s,'#14102e');
+  R(x+2*s,y+3*s,1*s,1*s,'#37e0c8');R(x+6*s,y+3*s,1*s,1*s,'#37e0c8');
+  R(x+3*s,y+6*s,3*s,1*s,'#8fa3c0');
+  R(x+1*s,y+8*s,7*s,6*s,'#b9c6de');R(x+3*s,y+10*s,3*s,2*s,'#ffd54f');
+  R(x-2*s,y+9*s,2*s,5*s,'#8fa3c0');R(x+9*s,y+9*s,2*s,5*s,'#8fa3c0');
+}
+function iconFile(x,y,s){R(x,y,7*s,9*s,'#fff');R(x+5*s,y,2*s,2*s,'#b9c6de');R(x+1*s,y+3*s,5*s,1*s,'#8fa3c0');R(x+1*s,y+5*s,5*s,1*s,'#8fa3c0');R(x+1*s,y+7*s,3*s,1*s,'#37c978')}
+function iconCal(x,y,s){R(x,y,9*s,8*s,'#fff');R(x,y,9*s,2*s,'#ff5722');R(x+1*s,y+4*s,2*s,2*s,'#ffd54f');R(x+4*s,y+4*s,2*s,2*s,'#37c978');R(x+7*s,y+4*s,1*s,2*s,'#8fa3c0')}
+function iconTool(x,y,s){R(x+3*s,y,3*s,3*s,'#ffd54f');R(x+4*s,y+3*s,1*s,6*s,'#b9c6de');R(x+3*s,y+9*s,3*s,2*s,'#ff5722')}
+function lock(x,y,s){R(x+1*s,y,5*s,4*s,'#8fa3c0');R(x+2*s,y+1*s,3*s,3*s,'#1b1540');R(x,y+4*s,7*s,6*s,'#ffd54f');R(x+3*s,y+6*s,1*s,2*s,'#14102e')}
+function waiter(x,y,s,step){
+  const bob=Math.abs(Math.sin(step))*1.2;
+  presenter(x,y,s,-bob,1);
+  // tray on pointing hand
+  R(x+15*s,y+10*s-bob,10*s,1*s,'#dfe6f2');
+  R(x+18*s,y+6*s-bob,4*s,4*s,'#ff5722');R(x+19*s,y+5*s-bob,2*s,1*s,'#37c978');
+  R(x+2*s,y+11*s-bob,8*s,5*s,'#fff'); // apron-ish shirt front
+}
+function box(x,y,w,h,c,inner){R(x,y,w,h,c);R(x+1,y+1,w-2,h-2,inner)}
+const caps=[0,1,2,3,4,5].map(i=>document.getElementById('c'+i));
+const capT=[[0.4,7.7],[7.9,16.1],[16.3,22.2],[22.4,31.3],[31.5,39.5],[39.7,45.9]];
+const dots=[...document.querySelectorAll('#dots span')];
+function seek(t){
+  // bg: dark indigo + pixel stars/grid
+  R(0,0,180,320,'#1b1540');
+  for(let i=0;i<70;i++){const x=(i*47)%180,y=(i*83)%320;R(x,y,1,1,i%3?'#3a2f7a':'#5a4fb0')}
+  R(0,268,180,52,'#120d33');R(0,268,180,2,'#ffd54f');
+  const seg=t<S[1]?0:t<S[2]?1:t<S[3]?2:t<S[4]?3:t<S[5]?4:5;
+  const bob=Math.sin(t*3)*1.2;
+  if(seg===0){
+    // hook: robot center, floating icons, big ?
+    const k=smooth((t-.4)/1);
+    robot(76,86-bob*2,3,0);
+    const fl=Math.sin(t*2.4)*3;
+    if(t>1.6)iconFile(22,66+fl,2.4);
+    if(t>2.6)iconCal(136,62-fl,2.4);
+    if(t>3.6)iconTool(140,128+fl,2.4);
+    if(t>4.6){g.fillStyle='#ffd54f';g.font='bold 44px Poppins';g.textAlign='center';g.fillText('?',36,158+fl)}
+    presenter(66,196,2.2,bob,t>5?1:0);
+  }else if(seg===1){
+    // locked room
+    const x=34,y=64,w=112,h=118;
+    R(x,y,w,h,'#2b2160');R(x,y,w,4,'#8fa3c0');R(x,y+h-4,w,4,'#8fa3c0');R(x,y,4,h,'#8fa3c0');R(x+w-4,y,4,h,'#8fa3c0');
+    for(let i=0;i<6;i++)R(x+14+i*16,y,3,h,'#4a3f8f'); // bars
+    robot(76,96+bob,3,0);
+    lock(128,150,2.6);
+    // thought bubble dots
+    R(118,74,3,3,'#fff');R(126,66,5,5,'#fff');
+    presenter(66,196,2.2,bob,1);
+  }else if(seg===2){
+    // waiter walks robot -> kitchen
+    const k=smooth((t-S[2])/(S[3]-S[2]-.6));
+    robot(14,96+bob,2.6,0);
+    box(138,70,36,86,'#ffd54f','#2b2160'); // kitchen door
+    R(146,80,20,4,'#ff5722');R(150,92,12,20,'#14102e');R(153,96,6,6,'#ffd54f');
+    const wx=lerp(52,104,k);
+    waiter(wx,110,2.2,t*7);
+    if(k>.85)iconFile(146,124,2);
+    presenter(66,196,2.2,bob,0);
+  }else if(seg===3){
+    // menu board tools
+    const x=30,y=58,w=120,h=128;
+    R(x,y,w,h,'#fff8e6');R(x,y,w,16,'#ff5722');
+    g.fillStyle='#fff';g.font='bold 11px Poppins';g.textAlign='center';g.fillText('MENU',90,y+12);
+    const items=[['BACA FILE',iconFile],['CARI DATA',null],['KIRIM PESAN',null],['JALANKAN KODE',iconTool]];
+    items.forEach((it,i)=>{
+      const iy=y+26+i*25;
+      if(t>S[3]+.7+i*1.5){
+        R(x+8,iy,w-16,19,i%2?'#efe6ff':'#e2f7ec');
+        if(it[1])it[1](x+13,iy+3,1.5);else if(i===1){R(x+14,iy+4,8,8,'#37e0c8');R(x+20,iy+10,5,3,'#14102e')}else{R(x+13,iy+5,11,8,'#7fd4ff');R(x+13,iy+5,11,3,'#fff')}
+        g.fillStyle='#14102e';g.font='bold 10px Poppins';g.textAlign='left';g.fillText(it[0],x+34,iy+14);
+        R(x+w-24,iy+5,10,10,'#37c978');g.fillStyle='#fff';g.font='bold 9px Poppins';g.textAlign='center';g.fillText('✓',x+w-19,iy+13);
+      }
+    });
+    presenter(66,196,2.2,bob,1);
+  }else if(seg===4){
+    // flow diagram vertical with moving packet
+    const nodes=[['AI','#37e0c8'],['MCP CLIENT','#ffd54f'],['MCP SERVER','#ff8a5c'],['TOOLS / DATA','#37c978']];
+    const x=42,w=96,h=30,gap=14,y0=52;
+    nodes.forEach((n,i)=>{
+      const y=y0+i*(h+gap);
+      const on=t>S[4]+.5+i*1.4;
+      R(x,y,w,h,on?n[1]:'#3a2f7a');R(x+2,y+2,w-4,h-4,'#1b1540');
+      g.fillStyle=on?'#fff':'#8fa3c0';g.font='bold 12px Poppins';g.textAlign='center';g.fillText(n[0],90,y+20);
+      if(i<3){R(88,y+h,4,gap,'#ffd54f');R(85,y+h+gap-5,10,5,'#ffd54f')}
+    });
+    // packet travels down then result back up
+    const cyc=((t-S[4])%4.4)/4.4;
+    const py=cyc<.5?lerp(y0+15,y0+3*(h+gap)+15,cyc*2):lerp(y0+3*(h+gap)+15,y0+15,(cyc-.5)*2);
+    const px=cyc<.5?146:30;
+    R(px-5,py-5,10,10,'#fff');R(px-3,py-3,6,6,cyc<.5?'#ffd54f':'#37c978');
+    presenter(66,232,1.9,bob,1);
+  }else{
+    // plug + robot happy + presenter wave
+    const k=smooth((t-S[5])/1.6);
+    robot(30,96+bob,2.8,0);
+    // cable + plug moving into socket
+    const px=lerp(112,96,k);
+    R(px+14,112,44,5,'#8fa3c0');
+    R(px,104,16,20,'#ffd54f');R(px-8,108,8,4,'#dfe6f2');R(px-8,116,8,4,'#dfe6f2');
+    box(66,98,22,32,'#37c978','#1b1540');R(74,108,3,5,'#14102e');R(74,117,3,5,'#14102e');
+    if(k>=1&&Math.sin(t*6)>0){R(58,84,4,4,'#ffd54f');R(96,80,4,4,'#37e0c8');R(80,72,4,4,'#ff8a5c')}
+    presenter(66,196,2.2,bob,2);
+  }
+  // UI
+  document.getElementById('title').style.opacity=fadeIO(t,.3,6.2);
+  document.getElementById('lab1').style.opacity=fadeIO(t,S[1]+.6,S[2]-.3);
+  document.getElementById('lab2').style.opacity=fadeIO(t,S[2]+.6,S[3]-.3);
+  document.getElementById('lab3').style.opacity=fadeIO(t,S[3]+.4,S[4]-.3);
+  document.getElementById('endcard').style.opacity=fadeIO(t,S[5]+2.6,45.9);
+  caps.forEach((el,i)=>{el.style.opacity=fadeIO(t,capT[i][0],capT[i][1])});
+  dots.forEach((d,i)=>{d.className=i<=seg?'on':''});
+  document.getElementById('fade').style.opacity=1-smooth(t/.6)+smooth((t-45.9)/.6);
+}
+window.__timelines=window.__timelines||{};
+window.__timelines['mcp']={paused:true,time:0,duration:()=>DUR,seek,play:()=>{},pause:()=>{}};
+window.__seek=seek;window.__ready=true;
+seek(0);
+</script></body></html>
