@@ -49,6 +49,7 @@ jobs:
           UPSTREAM_DIR: ${{ github.workspace }}/upstream
         run: |
           set -euo pipefail
+          mkdir -p projects/contentskills-upstream/output
           python projects/contentskills-upstream/run_upstream.py 2>&1 | tee projects/contentskills-upstream/output/run.log
 
       - name: Upload result
