@@ -1,0 +1,33 @@
+name: TTS Cara Render 2D
+
+# Generates voiceover segments (edge-tts id-ID-ArdiNeural) for the
+# cara-render-2d explainer; local proxy blocks the TTS websocket.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Generate voiceover
+        run: |
+          set -euo pipefail
+          pip install -q edge-tts==7.4.2
+          mkdir -p vo-out
+          python3 projects/cara-render-2d/make_vo.py vo-out
+          ls -la vo-out
+
+      - name: Upload voiceover
+        uses: actions/upload-artifact@v4
+        with:
+          name: cara-render-2d-vo
+          path: vo-out/
+          if-no-files-found: error
+          retention-days: 14
