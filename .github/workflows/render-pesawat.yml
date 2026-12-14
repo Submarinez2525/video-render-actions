@@ -41,15 +41,15 @@ jobs:
           mkdir -p output
           ffmpeg -y -v error -i silent.mp4 -i audio.mp3 \
             -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest \
-            -movflags +faststart output/pesawat-38-detik.mp4
+            -movflags +faststart output/pesawat-v2-40-detik.mp4
           ffprobe -v error -show_entries format=duration,size \
             -show_entries stream=codec_name,width,height,r_frame_rate \
-            -of default=noprint_wrappers=1 output/pesawat-38-detik.mp4
+            -of default=noprint_wrappers=1 output/pesawat-v2-40-detik.mp4
 
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: pesawat-38-detik
-          path: projects/pesawat-terbang/output/pesawat-38-detik.mp4
+          name: pesawat-v2-40-detik
+          path: projects/pesawat-terbang/output/pesawat-v2-40-detik.mp4
           if-no-files-found: error
           retention-days: 14
