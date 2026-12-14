@@ -1,0 +1,28 @@
+name: Generate VO Sundaland
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate voiceover (edge-tts ArdiNeural reflektif)
+        working-directory: projects/sundaland
+        run: |
+          set -euo pipefail
+          pip install -q edge-tts
+          mkdir -p voiceover
+          python3 make_vo.py
+          ls -la voiceover
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sundaland-vo
+          path: projects/sundaland/voiceover/*.mp3
+          if-no-files-found: error
+          retention-days: 14
