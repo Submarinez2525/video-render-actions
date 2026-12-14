@@ -24,8 +24,8 @@ canvas{display:block;image-rendering:pixelated;width:720px;height:1280px}
   <div id="brand">NGOBROL AI</div>
   <div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div id="title"><div class="big">CARA KERJA<br><span class="hl">RENDER VIDEO</span></div></div>
-  <div class="lab" id="lab1" style="left:150px;top:420px">NASKAH = RESEP</div>
-  <div class="lab" id="lab2" style="left:170px;top:420px">SCENE = HTML</div>
+  <div class="lab" id="lab1" style="left:150px;top:632px">NASKAH = RESEP</div>
+  <div class="lab" id="lab2" style="left:170px;top:712px">SCENE = HTML</div>
   <div class="lab" id="lab3" style="left:130px;top:420px">GITHUB ACTIONS</div>
   <div id="endcard"><div class="big">Link terkirim,<br>video siap ditonton!</div><div class="sub">Video berikutnya mau bahas apa?</div></div>
   <div class="cap" id="c0">Kamu minta video, lalu tiba-tiba link download muncul. Sebenarnya, apa yang terjadi di belakang layar?</div>
@@ -74,9 +74,13 @@ function phone(x,y,w,h){
   R(x,y,w,h,'#14102e');R(x+2,y+2,w-4,h-4,'#dfe6f2');R(x+2,y+2,w-4,10,'#37c978');
   R(x+w/2-6,y+h-6,12,3,'#8fa3c0');
 }
-function bubble(x,y,w,c,lines){
-  R(x,y,w,10+lines*7,c);
-  for(let i=0;i<lines;i++)R(x+5,y+6+i*7,w-14-(i%2)*12,3,'#14102e');
+function T(txt,x,y,size=6,color='#fff',align='left',weight=600){
+  g.fillStyle=color;g.font=weight+' '+size+'px Poppins';g.textAlign=align;g.fillText(txt,x,y);
+}
+function bubble(x,y,w,c,lines,tc='#14102e'){
+  const h=8+lines.length*7.5;R(x,y,w,h,c);
+  lines.forEach((txt,i)=>T(txt,x+5,y+11+i*7.5,5.8,tc));
+  return h;
 }
 function playBtn(x,y,s){R(x,y,16*s,16*s,'#ff5722');g.fillStyle='#fff';g.beginPath();g.moveTo(x+5*s,y+4*s);g.lineTo(x+5*s,y+12*s);g.lineTo(x+12*s,y+8*s);g.fill()}
 function note(x,y,s,c){R(x+4*s,y,2*s,9*s,c);R(x+4*s,y,6*s,2*s,c);R(x,y+7*s,5*s,4*s,c)}
@@ -101,8 +105,8 @@ function seek(t){
   if(seg===0){
     // hook: phone chat minta video -> link muncul, big ?
     phone(58,76,64,104);
-    if(t>1.2)bubble(66,94,42,'#fff',2);
-    if(t>2.6)bubble(74,122,42,'#b9f2cd',2);
+    if(t>1.2)bubble(66,94,42,'#fff',['Buatin video','dong bro']);
+    if(t>2.6)bubble(74,122,42,'#b9f2cd',['Siap! Ini','link-nya']);
     if(t>3.8){playBtn(80,148,1.4)}
     const fl=Math.sin(t*2.4)*3;
     if(t>4.6){g.fillStyle='#ffd54f';g.font='bold 44px Poppins';g.textAlign='center';g.fillText('?',148,120+fl)}
@@ -112,13 +116,17 @@ function seek(t){
     const x=24,y=56;
     R(x,y,62,96,'#fff8e6');R(x,y,62,13,'#ff5722');
     g.fillStyle='#fff';g.font='bold 10px Poppins';g.textAlign='center';g.fillText('RESEP',x+31,y+10);
-    for(let i=0;i<6;i++){if(t>S[1]+.6+i*.8){R(x+7,y+20+i*12,5,5,'#37c978');R(x+16,y+21+i*12,38-(i%3)*8,3,'#8fa3c0')}}
+    const resep=['Hook','Naskah','Storyboard','Voice + musik','Render MP4','Kirim link'];
+    for(let i=0;i<6;i++){if(t>S[1]+.6+i*.8){R(x+7,y+20+i*12,5,5,'#37c978');T(resep[i],x+16,y+25+i*12,6.2,'#14102e')}}
     for(let i=0;i<3;i++){
       const px=98,py=56+i*36;
       if(t>S[1]+1.2+i*1.1){
         R(px,py,58,30,'#2b2160');R(px,py,58,3,'#ffd54f');R(px,py+27,58,3,'#ffd54f');
-        presenter(px+8,py+4,0.75,0,i);
-        R(px+34,py+8,18,3,'#7fd4ff');R(px+34,py+15,13,3,'#8fa3c0');
+        presenter(px+5,py+4,0.75,0,i);
+        const sb=[['BABAK 1','Hook','pembuka'],['BABAK 2','Naskah','jadi resep'],['BABAK 3','Sketsa','storyboard']][i];
+        T(sb[0],px+25,py+10,5.6,'#ffd54f');
+        T(sb[1],px+25,py+17.5,6.2,'#fff');
+        T(sb[2],px+25,py+24.5,5.4,'#b9c6e2');
       }
     }
     presenter(66,196,2.2,bob,1);
@@ -127,15 +135,17 @@ function seek(t){
     const x=26,y=54,w=128,h=118;
     R(x,y,w,h,'#dfe6f2');R(x,y,w,13,'#2b2160');
     R(x+5,y+4,5,5,'#ff5722');R(x+13,y+4,5,5,'#ffd54f');R(x+21,y+4,5,5,'#37c978');
-    R(x+34,y+3,w-42,7,'#fff');R(x+38,y+5,40,3,'#8fa3c0');
+    R(x+34,y+3,w-42,7,'#fff');T('scene.html',x+38,y+8.5,5.4,'#5a6b8a');
     R(x+3,y+16,w-6,h-19,'#1b1540');
     // code lines left, mini scene right
     const codeC=['#37e0c8','#ffd54f','#ff8a5c','#37c978','#7fd4ff'];
-    for(let i=0;i<9;i++){if(t>S[2]+.5+i*.55)R(x+9+(i%3)*5,y+24+i*10,34-((i*7)%18),3.5,codeC[i%5])}
+    const code=['<div id="scene">','presenter()','caption()','ikon()','seek(t)','frame++','canvas.draw()','export MP4','link siap'];
+    for(let i=0;i<9;i++){if(t>S[2]+.5+i*.55)T(code[i],x+9+(i%3)*4,y+29+i*10,5.6,codeC[i%5])}
     const sx=x+72,sy=y+22;
     R(sx,sy,48,72,'#2b2160');R(sx,sy,48,3,'#ffd54f');
     presenter(sx+13,sy+14,1.5,Math.sin(t*3)*.8,1);
-    R(sx+5,sy+60,38,8,'rgba(12,8,36,.9)');R(sx+9,sy+63,30,2.5,'#fff');
+    T('SCENE',sx+24,sy+10,5.4,'#ffd54f','center');
+    R(sx+3,sy+60,42,8,'rgba(12,8,36,.9)');T('Caption aktif',sx+24,sy+66,5.2,'#fff','center');
     presenter(66,196,2.2,bob,1);
   }else if(seg===3){
     // audio: waveform + notes + speaker
@@ -150,6 +160,9 @@ function seek(t){
     // speaker
     R(76,150,12,16,'#dfe6f2');g.fillStyle='#dfe6f2';g.beginPath();g.moveTo(88,150);g.lineTo(102,142);g.lineTo(102,174);g.lineTo(88,166);g.fill();
     for(let i=0;i<3;i++){if(Math.sin(t*5-i)>0){g.strokeStyle='#ffd54f';g.lineWidth=3;g.beginPath();g.arc(104,158,8+i*8,-.8,.8);g.stroke()}}
+    [['VOICE',18],['MUSIK',68],['SFX',118]].forEach(([txt,cx],i)=>{
+      if(t>S[3]+.6+i*.7){R(cx,180,44,14,'#2b2160');R(cx,180,44,2,'#ffd54f');T(txt,cx+22,190.5,6.5,'#fff','center')}
+    });
     presenter(30,196,2.2,bob,0);
     presenter(112,196,2.2,-bob,2);
   }else if(seg===4){
@@ -163,8 +176,9 @@ function seek(t){
       const on=k*5>i;
       R(fx,fy,26,36,on?'#2b2160':'#241b52');R(fx,fy,26,4,'#14102e');R(fx,fy+32,26,4,'#14102e');
       for(let j=0;j<4;j++){R(fx+2+j*6.4,fy+1,3,2,'#8fa3c0');R(fx+2+j*6.4,fy+33,3,2,'#8fa3c0')}
-      if(on)presenter(fx+6,fy+7,0.8,0,1);
+      if(on){presenter(fx+6,fy+7,0.8,0,1);T('F'+(i+1),fx+23,fy+12,5.6,'#ffd54f','right')}
     }
+    T('frame demi frame',90,166,7,'#b9c6e2','center');
     // progress bar
     R(24,172,132,13,'#2b2160');R(26,174,128*k,9,'#37c978');
     g.fillStyle='#fff';g.font='bold 10px Poppins';g.textAlign='center';
@@ -173,9 +187,9 @@ function seek(t){
   }else{
     // phone: link terkirim + download, presenter wave
     phone(62,42,56,100);
-    bubble(69,58,40,'#fff',2);
-    if(t>S[5]+1.2){bubble(74,86,42,'#b9f2cd',1);R(79,96,28,3,'#1a7f4b')}
-    if(t>S[5]+2.2){playBtn(79,110,1.4)}
+    bubble(69,54,40,'#fff',['Video-nya','jadi bro!']);
+    if(t>S[5]+1.2)bubble(74,80,42,'#b9f2cd',['Ini link','download']);
+    if(t>S[5]+2.2){playBtn(79,108,1.4)}
     if(t>S[5]+3&&Math.sin(t*6)>0){R(40,60,4,4,'#ffd54f');R(136,84,4,4,'#37e0c8');R(128,140,4,4,'#ff8a5c')}
     presenter(30,196,2.2,bob,2);
   }
