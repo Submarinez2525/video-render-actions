@@ -5,21 +5,21 @@ cannot do this - it is only used afterwards to verify the narration."""
 import asyncio, os, subprocess, sys
 
 SEGMENTS = [
-    # (start_s, max_dur_s, text)  -- matches caption timing in index.html
-    (0.6, 5.05, "Fajar menyingsing di Makkah, kota yang tak pernah benar-benar tidur."),
-    (5.8, 5.85, "Ribuan langkah mengelilingi Ka'bah. Tawaf, putaran demi putaran, doa demi doa."),
-    (11.8, 5.85, "Di setiap sudut, ada air mata dan harapan, yang dititipkan kepada Yang Maha Mendengar."),
-    (17.8, 5.55, "Senja turun, lampu-lampu Masjidil Haram menyala, dan langkah-langkah itu tak pernah berhenti."),
-    (23.45, 4.05, "Malam pun tiba dengan tenang. Hati yang datang dengan gelisah, pulang dengan damai."),
-    (27.65, 2.15, "Semoga kita dipanggil menjadi tamu-Nya."),
+    # (start_s, max_dur_s, rate, text)  -- matches caption timing in index.html
+    (0.6, 5.0, "+0%", "Fajar menyingsing di Makkah, kota yang tak pernah benar-benar tidur."),
+    (5.8, 5.85, "+10%", "Ribuan langkah mengelilingi Ka'bah. Tawaf, putaran demi putaran, doa demi doa."),
+    (11.8, 5.85, "+5%", "Di setiap sudut, ada air mata dan harapan, yang dititipkan kepada Yang Maha Mendengar."),
+    (17.8, 5.45, "+8%", "Senja turun, lampu-lampu Masjidil Haram menyala, dan langkah-langkah itu tak pernah berhenti."),
+    (23.4, 4.25, "+15%", "Malam tiba dengan tenang, hati yang gelisah pulang dengan damai."),
+    (27.8, 2.1, "+20%", "Semoga kita dipanggil menjadi tamu-Nya."),
 ]
 VOICE = "id-ID-ArdiNeural"  # natural male Indonesian neural voice
 
 async def generate():
     import edge_tts
     os.makedirs("voiceover", exist_ok=True)
-    for i, (_, _, text) in enumerate(SEGMENTS):
-        c = edge_tts.Communicate(text, VOICE, rate="+0%", pitch="-2Hz")
+    for i, (_, _, rate, text) in enumerate(SEGMENTS):
+        c = edge_tts.Communicate(text, VOICE, rate=rate, pitch="-2Hz")
         await c.save(f"voiceover/vo{i}.mp3")
         print(f"vo{i} generated")
 
@@ -33,7 +33,7 @@ def mix():
     inputs = ["-i", "soundtrack.mp3"]
     filters = ["[0:a]aresample=44100,lowpass=f=6500,volume=0.55[bed]"]
     labels = []
-    for i, (start, maxdur, _) in enumerate(SEGMENTS):
+    for i, (start, maxdur, _, _) in enumerate(SEGMENTS):
         inputs += ["-i", f"voiceover/vo{i}.mp3"]
         dur = probe(f"voiceover/vo{i}.mp3")
         tempo = min(max(dur / maxdur, 1.0), 1.28) if dur > maxdur else 1.0
