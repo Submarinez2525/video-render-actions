@@ -1,0 +1,63 @@
+name: Contentskills Upstream Edit FX
+
+# Runs the REAL blotato/contentskills upstream edit effects
+# (neon_storyboard / schedule_week / layers_3d) on GitHub's runner,
+# pinned to a known upstream commit, on upstream's own sample clip.
+# Third-party code runs only here, never on the user's VM.
+# No secrets, no Blotato account, no posting.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-fx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out render repo
+        uses: actions/checkout@v4
+
+      - name: Check out upstream contentskills (pinned, with LFS sample clip)
+        uses: actions/checkout@v4
+        with:
+          repository: blotato/contentskills
+          ref: 003a60a6f9135980ea519210d33c5bf113b76329
+          path: upstream
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg and upstream effect dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -r upstream/pipeline/requirements-effects.txt
+          ls -lh upstream/library/_shared/sample/clip.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,width,height \
+            -of default=noprint_wrappers=1 upstream/library/_shared/sample/clip.mp4
+
+      - name: Run upstream neon + schedule + layers
+        env:
+          UPSTREAM_DIR: ${{ github.workspace }}/upstream
+        run: |
+          set -euo pipefail
+          python projects/contentskills-upstream/run_upstream.py 2>&1 | tee projects/contentskills-upstream/output/run.log
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: contentskills-upstream-fx
+          path: |
+            projects/contentskills-upstream/output/*.mp4
+            projects/contentskills-upstream/output/*.jpg
+            projects/contentskills-upstream/output/run.log
+          if-no-files-found: error
+          retention-days: 14
