@@ -246,7 +246,7 @@ function seek(t){
   const xrayIn=smooth((t-5.2)/1.5),xrayOut=smooth((t-26.4)/.6);
   clipPlane.constant=lerp(60,1.1,xrayIn*(1-xrayOut));
   // magma column rises with pressure
-  const colH=lerp(1.2,15.9,Math.pow(press,.85))*(1-erupt*.2);
+  const colH=lerp(1.2,15.9,Math.pow(press,1.5))*(1-erupt*.2);
   column.scale.y=colH;column.position.y=-4.9+colH/2;
   chamber.scale.setScalar(1+press*.16+Math.sin(t*3.2)*.015*press);
   chamber.scale.y*=.72;
