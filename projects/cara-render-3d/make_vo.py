@@ -10,16 +10,8 @@ segs = [
 ]
 async def main():
     for name, text in segs:
-        c = edge_tts.Communicate(text, "id-ID-ArdiNeural", rate="-4%", pitch="-2Hz")
+        c = edge_tts.Communicate(text, "id-ID-ArdiNeural", rate="-4%", pitch="-16Hz")
         await c.save(f"voiceover/{name}.mp3")
         print(name, "ok")
 asyncio.run(main())
 
-async def variants():
-    text = "Fajar menyingsing di Makkah, kota yang tak pernah benar-benar tidur. Ribuan langkah mengelilingi Ka'bah, doa demi doa, semoga kita dipanggil menjadi tamu-Nya."
-    for name, rate, pitch in [("v_p8","-4%","-8Hz"),("v_p14","-4%","-14Hz"),("v_p20","-4%","-20Hz"),
-                              ("v_p14r6","+6%","-14Hz"),("v_p14r0","+0%","-14Hz")]:
-        c = edge_tts.Communicate(text, "id-ID-ArdiNeural", rate=rate, pitch=pitch)
-        await c.save(f"voiceover/{name}.mp3")
-        print(name, "ok")
-asyncio.run(variants())
