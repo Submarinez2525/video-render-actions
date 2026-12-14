@@ -34,16 +34,14 @@ canvas{display:block}
 #endcard .big{font-size:46px;font-weight:600}
 #endcard .sub{font-size:24px;margin-top:8px}
 #fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
+#flash{position:absolute;inset:0;background:#e8f0ff;opacity:0;pointer-events:none}
 </style></head><body>
 <div id="stage" data-composition-id="gunung3d" data-width="1280" data-height="720" data-fps="24" data-duration="35">
   <div id="dots"><span></span><span></span><span></span><span></span><span></span></div>
   <div id="title"><div class="big">KENAPA GUNUNG BISA MELEDAK?</div><div class="sub">KITA INTIP ISI PERUT BUMI</div></div>
-  <div id="xray">X-RAY<span class="sw"><span class="knob" id="knob"></span></span></div>
-  <div id="quiz"><div class="q">Coba tebak, kenapa ya?</div>
     <span class="chip" id="chipA">A. Gunungnya lagi marah</span>
     <span class="chip" id="chipB">B. Tekanan dari dalam bumi</span>
     <span class="chip" id="chipC">C. Kena petir besar</span></div>
-  <div id="gauge"><div class="lab">TEKANAN</div><div id="gtrack"><div id="gfill"></div></div><div id="gpct">0%</div></div>
   <div class="tag" id="tag1" style="left:760px;top:520px">KANTONG MAGMA</div>
   <div class="tag" id="tag2" style="left:730px;top:330px">MAGMA NAIK</div>
   <div class="tag" id="tag3" style="left:790px;top:430px">GAS = TEKANAN</div>
@@ -53,8 +51,7 @@ canvas{display:block}
   <div class="cap" id="c2">Magma naik ke kantong di bawah gunung. Tekanannya bertambah, seperti soda yang dikocok!</div>
   <div class="cap" id="c3">Saat tekanan terlalu besar, batuan di atasnya retak dan tidak kuat menahan…</div>
   <div class="cap" id="c4">BOOM! Gas dan magma menyembur jadi letusan.</div>
-  <div class="ripple" id="rip1"></div><div class="ripple" id="rip2"></div>
-  <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L20 12 L12 13.5 L9 21 Z" fill="#fff" stroke="#223" stroke-width="1.6"/></svg>
+  <div id="flash"></div>
   <div id="fade"></div>
 </div>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
@@ -75,7 +72,7 @@ const sun=new THREE.DirectionalLight(0xfff2d8,2.6);
 sun.position.set(24,34,18);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;
-scene.add(sun);scene.add(new THREE.HemisphereLight(0xbfe3ff,0x5a7a4a,1.3));
+scene.add(sun);const hemi=new THREE.HemisphereLight(0xbfe3ff,0x5a7a4a,1.3);scene.add(hemi);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),60);
 const clipMats=[];
 function mat(o){const m=new THREE.MeshStandardMaterial(o);m.clippingPlanes=[clipPlane];clipMats.push(m);return m}
@@ -136,10 +133,10 @@ const chamber=new THREE.Mesh(new THREE.SphereGeometry(3.4,40,28),
 chamber.position.set(0,-5.6,1.5);chamber.scale.y=.72;scene.add(chamber);
 const chamberLight=new THREE.PointLight(0xff7043,60,26);chamberLight.position.set(0,-5,3);scene.add(chamberLight);
 const conduit=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,16,24,1,true),
-  mat({color:0x5d4630,roughness:1,side:THREE.DoubleSide}));
+  mat({color:0x5d4630,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.3}));
 conduit.position.y=2.2;scene.add(conduit);
-const column=new THREE.Mesh(new THREE.CylinderGeometry(.34,.55,1,20),
-  new THREE.MeshStandardMaterial({color:0xffa000,emissive:0xff6d00,emissiveIntensity:1.8,roughness:.3}));
+const column=new THREE.Mesh(new THREE.CylinderGeometry(.44,.64,1,20),
+  new THREE.MeshStandardMaterial({color:0xffa000,emissive:0xff6d00,emissiveIntensity:2.6,roughness:.3}));
 scene.add(column);
 // chamber bubbles
 function makePoints(n,size,color,opacity){
@@ -208,22 +205,10 @@ for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),s
 const caps=[[0,.4,6.2],[1,6.8,12.6],[2,13.4,19.6],[3,20.4,26.4],[4,27,34.6]]
   .map(([i,a,b])=>({el:document.getElementById('c'+i),a,b}));
 const titleEl=document.getElementById('title'),fadeEl=document.getElementById('fade');
-const quizEl=document.getElementById('quiz'),chipB=document.getElementById('chipB');
-const chipA=document.getElementById('chipA'),chipC=document.getElementById('chipC');
-const xrayEl=document.getElementById('xray'),knob=document.getElementById('knob');
-const gaugeEl=document.getElementById('gauge'),gfill=document.getElementById('gfill'),gpct=document.getElementById('gpct');
-const cursor=document.getElementById('cursor');
 const dots=[...document.querySelectorAll('#dots span')];
 const endEl=document.getElementById('endcard');
 const tags=[['tag1',7,12.8],['tag2',13.8,19.8],['tag3',16.5,20.2]]
   .map(([id,a,b])=>({el:document.getElementById(id),a,b}));
-function ripple(id,t,t0,x,y){
-  const el=document.getElementById(id),k=(t-t0)/.55;
-  if(k<0||k>1){el.style.opacity=0;return}
-  el.style.left=x+'px';el.style.top=y+'px';
-  const s=20+k*70;el.style.width=s+'px';el.style.height=s+'px';
-  el.style.opacity=.9*(1-k);
-}
 // camera keyframes: t, pos, look
 const CAM=[
  [0,[17.5,8.5,22.5],[0,4.5,0]],[5,[16,7,21.5],[0,4,0]],
@@ -236,14 +221,32 @@ function camAt(t){
   const k=smooth((t-t0)/(t1-t0));
   return [p0.map((v,j)=>lerp(v,p1[j],k)),l0.map((v,j)=>lerp(v,l1[j],k))];
 }
+const skyDay=new THREE.Color(0x87ceeb),skyDark=new THREE.Color(0x232733),skyCol=new THREE.Color();
+const cloudDay=new THREE.Color(0xffffff),cloudDark=new THREE.Color(0x3a3f4a);
+const sunDay=new THREE.Color(0xffec8b),sunDark=new THREE.Color(0x555a66);
+const flashEl=document.getElementById('flash');
+const boltLight=new THREE.PointLight(0xcfe0ff,0,160);boltLight.position.set(0,26,-6);scene.add(boltLight);
+const STRIKES=[27.4,28.9,30.6,32.4];
+const bolts=STRIKES.map((_,bi)=>{
+  const pts=[];let x=(bi%2? -10:9)+bi*1.2,y=27,z=-9-bi*1.5;
+  for(let i=0;i<9;i++){pts.push(new THREE.Vector3(x,y,z));x+=(rnd(bi*20+i)-.5)*3.4;y-=2.5+rnd(bi*20+i+9)*1.2;}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const line=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.1,5),
+    new THREE.MeshBasicMaterial({color:0xf2f7ff,transparent:true,opacity:0}));
+  const glow=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.34,5),
+    new THREE.MeshBasicMaterial({color:0x8fb7ff,transparent:true,opacity:0}));
+  line.add(glow);line.userData.glow=glow;
+  line.visible=false;scene.add(line);
+  return line;
+});
 function seek(t){
-  const press=clamp01((t-11)/15);
+  const press=clamp01((t-14)/12.8);
   const crack=smooth((t-20.5)/5.5);
   const erupt=smooth((t-27)/.6);
-  const xrayIn=smooth((t-5.2)/1.5),xrayOut=smooth((t-26.1)/.8);
+  const xrayIn=smooth((t-5.2)/1.5),xrayOut=smooth((t-26.4)/.6);
   clipPlane.constant=lerp(60,1.1,xrayIn*(1-xrayOut));
   // magma column rises with pressure
-  const colH=lerp(2.5,15.6,Math.pow(press,.8))*(1-erupt*.25);
+  const colH=lerp(1.2,15.9,Math.pow(press,.85))*(1-erupt*.2);
   column.scale.y=colH;column.position.y=-4.9+colH/2;
   chamber.scale.setScalar(1+press*.16+Math.sin(t*3.2)*.015*press);
   chamber.scale.y*=.72;
@@ -315,37 +318,30 @@ function seek(t){
   const [pos,look]=camAt(t);
   camera.position.set(pos[0]+Math.sin(t*43)*shake,pos[1]+Math.cos(t*37)*shake*.7,pos[2]);
   camera.lookAt(look[0],look[1],look[2]);
-  scene.background.setHex(t>=27?0x9db8cc:0x87ceeb);
+  const dark=smooth((t-26.8)/2.2);
+  skyCol.copy(skyDay).lerp(skyDark,dark);
+  scene.background.copy(skyCol);scene.fog.color.copy(skyCol);
+  sun.intensity=lerp(2.6,.55,dark);hemi.intensity=lerp(1.3,.5,dark);
+  cloudM.color.copy(cloudDay).lerp(cloudDark,dark);
+  sunBall.material.color.copy(sunDay).lerp(sunDark,dark);
+  // lightning strikes after eruption
+  let flash=0;
+  bolts.forEach((b,i)=>{
+    const t0=STRIKES[i],k=(t-t0);
+    const on=k>=0&&k<.55;
+    b.visible=on;
+    if(on){const f=Math.exp(-k*9)*(0.75+0.25*Math.sin(k*90));flash=Math.max(flash,f);
+      b.material.opacity=Math.min(1,f*1.4);b.userData.glow.material.opacity=f*.4;}
+  });
+  flashEl.style.opacity=flash*.55;
+  boltLight.intensity=flash*900;
   // UI
   titleEl.style.opacity=fadeIO(t,.3,5.4);
-  quizEl.style.opacity=fadeIO(t,1.1,6.1);
-  const picked=smooth((t-4)/.3);
-  chipB.className='chip'+(picked>.5?' ok':'');
-  chipA.style.opacity=chipC.style.opacity=1-picked*.55;
-  xrayEl.style.opacity=fadeIO(t,4.6,26.6);
-  xrayEl.className=xrayIn>.5&&xrayOut<.5?'on':'';
-  knob.style.left=(3+xrayIn*(1-xrayOut)*22)+'px';
-  gaugeEl.style.opacity=fadeIO(t,12.8,27.6);
-  const pct=Math.round(press*100);
-  gfill.style.height=pct+'%';gpct.textContent=pct+'%';
-  gaugeEl.style.transform=press>.8?`translateX(${Math.sin(t*40)*2.5}px)`:'';
   tags.forEach(({el,a,b})=>{el.style.opacity=fadeIO(t,a,b)});
   caps.forEach(({el,a,b})=>{el.style.opacity=fadeIO(t,a,b)});
   const seg=t<6.5?0:t<13.2?1:t<20.2?2:t<26.8?3:4;
   dots.forEach((d,i)=>{d.className=i<=seg?'on':''});
   endEl.style.opacity=fadeIO(t,31.5,34.8);
-  // cursor path: quiz B click ~4.0, xray toggle ~5.2
-  let cx,cy,co=0;
-  if(t>2.2&&t<6.4){
-    co=fadeIO(t,2.2,6.4);
-    const k1=smooth((t-2.4)/1.5),k2=smooth((t-4.5)/.7);
-    cx=lerp(lerp(700,300,k1),1158,k2);cy=lerp(lerp(520,566,k1),52,k2);
-  }
-  cursor.style.opacity=co;
-  if(co>0){cursor.style.left=cx+'px';cursor.style.top=cy+'px';
-    cursor.style.transform=(Math.abs(t-4)<.12||Math.abs(t-5.2)<.12)?'scale(.82)':'scale(1)'}
-  ripple('rip1',t,4.0,300,566);
-  ripple('rip2',t,5.2,1162,52);
   fadeEl.style.opacity=1-smooth(t/.7)+smooth((t-34.3)/.7);
   renderer.render(scene,camera);
 }
