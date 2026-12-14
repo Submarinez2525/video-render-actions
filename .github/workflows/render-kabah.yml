@@ -30,6 +30,14 @@ jobs:
           hyperframes browser ensure
           ffmpeg -version | head -1
 
+      - name: Generate voiceover and mix new soundtrack
+        working-directory: projects/kabah-3d
+        run: |
+          set -euo pipefail
+          pip install -q edge-tts
+          python3 make_voiceover.py
+          ffprobe -v error -show_entries format=duration -of csv=p=0 audio.mp3
+
       - name: Render composition
         env:
           HYPERFRAMES_NO_TELEMETRY: "1"
