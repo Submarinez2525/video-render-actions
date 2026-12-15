@@ -20,9 +20,9 @@ canvas{display:block}
 #fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none;z-index:9}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
 </style></head><body>
-<div id="stage" data-composition-id="tbm-3d" data-width="1080" data-height="1920" data-fps="24" data-duration="76.2">
+<div id="stage" data-composition-id="tbm-3d" data-width="1080" data-height="1920" data-fps="24" data-duration="156.0">
   <div id="brand">NGOBROL AI</div>
-  <div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div id="big"><div class="l1"></div><div class="l2"></div><div><span class="chip"></span></div></div>
   <div class="tag" id="tagA"></div><div class="tag" id="tagB"></div>
   <div class="tag" id="tagC"></div><div class="tag" id="tagD"></div>
@@ -34,7 +34,7 @@ canvas{display:block}
 import * as THREE from 'three';
 // TBM explainer 3D, original procedural model. Axis X: rings left, cutterhead right into soil.
 const W=1080,H=1920;
-let DUR=76.2,S=[0,10.75,21.7,33.9,45.2,55.85,65.1];
+let DUR=156.0,S=[0, 10.51, 21.81, 32.87, 45.16, 55.0, 66.42, 75.68, 87.22, 99.92, 111.94, 123.0, 132.36, 142.97];
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(W,H);renderer.setPixelRatio(1);
@@ -147,6 +147,68 @@ const parts=[];for(let i=0;i<60;i++){const s=new THREE.Mesh(new THREE.Dodecahedr
   scene.add(s);parts.push(s)}
 // water drops for slurry scene
 const drops=[];for(let i=0;i<40;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.11,7,6),M(0x4fc3f7,.2,.1,0x0288d1,.5));scene.add(s);drops.push(s)}
+
+// ---- v2 additions ----
+// launch shaft + crane (left, surface)
+const shaft=new THREE.Group();scene.add(shaft);
+const slab=box(11,.5,9,M(0x78909c,.9,.05),-12.5,7.6,-1);shaft.add(slab);
+[[-17.6,-1],[-7.4,-1]].forEach(p=>shaft.add(box(.6,13,7.5,M(0x546e7a,.9,.05),p[0],1.2,p[1])));
+for(let i=0;i<5;i++)shaft.add(box(10.6,.28,.3,dark,-12.5,6.4-i*2.7,2.6));
+const crane=new THREE.Group();crane.position.set(-15.5,7.85,-1);shaft.add(crane);
+crane.add(box(.7,6.5,.7,yellow,0,3.2,0));
+const jib=box(9,.55,.55,yellow,3.6,6.4,0);crane.add(jib);
+crane.add(box(1.6,1.4,1.4,dark,-1.2,5.6,0));
+const cable=cyl(.045,.045,6,dark,6.8,3.4,0,6);crane.add(cable);
+const hangDisc=cyl(2.5,2.5,.6,red,6.8,.2,0,32);hangDisc.rotation.x=Math.PI/2;crane.add(hangDisc);
+for(let i=0;i<10;i++){const a=i*2.4,r=.7+(i%4)*.5;const d=cyl(.26,.26,.18,chrome,6.8+Math.cos(a)*r,.2+Math.sin(a)*r,.4,14);d.rotation.x=Math.PI/2;crane.add(d)}
+// MSV segment transporter
+const msv=new THREE.Group();scene.add(msv);
+msv.add(box(3.6,.7,2.1,orange,0,-2.5,0));
+msv.add(box(1.1,1.15,1.9,dark,-1.9,-1.7,0));
+const msvGlass=box(.9,.6,1.7,M(0x4fc3f7,.2,.4,0x0288d1,.35),-1.95,-1.45,0);msv.add(msvGlass);
+const msvSeg=cyl(3.1,3.1,1.35,concrete,0.4,0,0,12,true,.4,Math.PI/3);msvSeg.rotation.z=Math.PI/2;msvSeg.material=concrete.clone();msvSeg.material.side=THREE.DoubleSide;msvSeg.position.y=-.4;msv.add(msvSeg);
+const msvWheels=[];
+[[-1.3,-1],[1.3,-1],[-1.3,1],[1.3,1]].forEach(p=>{const w=cyl(.42,.42,.25,dark,p[0],-3.05,p[1],16);w.rotation.x=Math.PI/2;msv.add(w);msvWheels.push(w)});
+const msvLight=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),M(0xffeb3b,.3,.1,0xffc107,1.6));msvLight.position.set(-1.9,-.95,0);msv.add(msvLight);
+// guidance laser: source on ring -> target on tbm
+const laserSrc=box(.55,.55,.55,dark,-11.5,2.2,2.2);scene.add(laserSrc);
+const laserEye=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),M(0xff1744,.3,.1,0xff1744,2));laserEye.position.set(-11.2,2.2,2.2);scene.add(laserEye);
+const laserBeam=cyl(.05,.05,13.6,new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.9}) ,-4.4,2.2,2.2,6);
+laserBeam.rotation.z=Math.PI/2;scene.add(laserBeam);
+const target=new THREE.Group();target.position.set(2.35,2.2,2.2);scene.add(target);
+[[.62,0xffffff],[.44,0xff1744],[.26,0xffffff]].forEach(([r,c])=>{const d=cyl(r,r,.07,M(c,.5,.2),0,0,0,24);d.rotation.z=Math.PI/2;target.add(d)});
+const laserDot=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),new THREE.MeshBasicMaterial({color:0xff1744}));target.add(laserDot);
+// ventilation duct along tunnel top
+const duct=new THREE.Group();scene.add(duct);
+const ductTube=cyl(.72,.72,17,M(0xffca28,.75,.05),-7.5,3.15,-2,20,true);ductTube.rotation.z=Math.PI/2;
+ductTube.material=M(0xffca28,.75,.05);ductTube.material.side=THREE.DoubleSide;duct.add(ductTube);
+for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.74,.07,8,22),orange);r.rotation.y=Math.PI/2;r.position.set(-15.5+i*1.45,3.15,-2);duct.add(r)}
+const fanBox=box(1.7,1.7,1.7,steel,-16.8,3.15,-2);duct.add(fanBox);
+const airParts=[];for(let i=0;i<36;i++){const a=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),M(0xb3e5fc,.3,.1,0x29b6f6,.8));scene.add(a);airParts.push(a)}
+// cutter-change worker (glasses, no eyes) + spare discs
+const worker=new THREE.Group();worker.position.set(3.1,-3.1,3.6);worker.scale.setScalar(1.35);scene.add(worker);
+worker.add(box(.62,1.05,.42,M(0xfb8c00,.7,.1),0,.95,0)); // torso suit
+worker.add(box(.5,.75,.4,dark,0,.18,0)); // legs
+const wHead=new THREE.Mesh(new THREE.SphereGeometry(.34,14,12),M(0xffcc9e,.65,0));wHead.position.y=1.85;worker.add(wHead);
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(.4,14,8,0,Math.PI*2,0,Math.PI/2),yellow);helmet.position.y=1.95;worker.add(helmet);
+const glasses=box(.55,.14,.08,dark,0,1.88,.32);worker.add(glasses);
+const wArmL=box(.2,.85,.2,M(0xfb8c00,.7,.1),-.45,1.15,.25);wArmL.rotation.x=-.9;worker.add(wArmL);
+const wArmR=box(.2,.85,.2,M(0xfb8c00,.7,.1),.45,1.15,.25);wArmR.rotation.x=-.9;worker.add(wArmR);
+const heldDisc=cyl(.42,.42,.16,chrome,0,1.05,.75,18);heldDisc.rotation.x=Math.PI/2;worker.add(heldDisc);
+const spareDiscs=[];for(let i=0;i<4;i++){const d=cyl(.42,.42,.16,i?steel:chrome,1.15,.25+i*.2,2.9,18);d.rotation.x=Math.PI/2;scene.add(d);spareDiscs.push(d)}
+const warnLight=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),M(0xff9100,.3,.1,0xff6d00,1.8));warnLight.position.set(2.2,2.9,2.4);scene.add(warnLight);
+// breakthrough reception wall + light
+const btWall=new THREE.Group();btWall.position.set(9.9,0,0);scene.add(btWall);
+const btSlab=cyl(5.4,5.4,1.1,concrete2,0,0,0,36);btSlab.rotation.z=Math.PI/2;btWall.add(btSlab);
+const btHole=cyl(3.55,3.55,1.25,M(0xfff8e1,.4,0,0xffecb3,1.2),-.1,0,0,36);btHole.rotation.z=Math.PI/2;btWall.add(btHole);
+const btRays=[];for(let i=0;i<10;i++){const a=i*Math.PI/5;const ray=box(4.5,.16,.16,new THREE.MeshBasicMaterial({color:0xffe082,transparent:true,opacity:.75}),-2.4,Math.cos(a)*2.6,Math.sin(a)*2.6);ray.rotation.x=a;btWall.add(ray);btRays.push(ray)}
+const confetti=[];for(let i=0;i<50;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(.16,.24,.03),M([0xffb74d,0x69f0ae,0x40c4ff,0xff5252][i%4],.6,0));scene.add(c);confetti.push(c)}
+// grout pump + hose
+const groutPump=box(1.5,1.2,1.2,M(0x2e7d32,.5,.4),-8.2,-3.6,2.4);scene.add(groutPump);
+const groutHose=cyl(.14,.14,4.6,M(0x66bb6a,.6,.2),-6.4,-1.9,2.2,10);groutHose.rotation.z=-.85;scene.add(groutHose);
+const groutFill=new THREE.Mesh(new THREE.TorusGeometry(3.62,.3,10,40),M(0x69f0ae,.45,.05,0x00c853,.55));
+groutFill.rotation.y=Math.PI/2;groutFill.position.x=-4.55;scene.add(groutFill);
+
 // highlight rings
 function halo(x,r,c){const h=new THREE.Mesh(new THREE.TorusGeometry(r,.12,8,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0}));
   h.rotation.y=Math.PI/2;h.position.x=x;scene.add(h);return h}
@@ -167,17 +229,25 @@ function setTag(i,text,x,y,bg,fg,k){const t=tags[i];t.textContent=text;t.style.l
 const CAPS=[
  [0,.3,4.6,'Mesin ini menggali terowongan <b>sambil membangun dindingnya sendiri</b>'],
  [0,4.6,99,'Dan dia <b>tidak pernah mundur</b>. Kenalin: Tunnel Boring Machine'],
- [1,.3,99,'<b>Cutterhead</b> berputar, <b>disc cutter</b> menekan & meretakkan tanah/batuan'],
- [2,.3,99,'Tanah jadi pasta bertekanan, <b>screw conveyor</b> membuangnya ke belakang'],
- [3,.3,99,'<b>Thrust cylinder</b> menekan ring beton, mendorong mesin maju'],
- [4,.3,99,'<b>Segment erector</b> memasang segmen beton jadi ring utuh, celah diisi grout'],
- [5,.3,99,'Versi <b>slurry</b>: lumpur bertekanan menahan air tanah lewat pipa'],
- [6,.3,99,'TBM = <b>pabrik berjalan</b> di bawah tanah. Simpan video ini!'],
+ [1,.3,99,'TBM dirakit di <b>launch shaft</b>, crane menurunkan potongannya satu per satu'],
+ [2,.3,99,'<b>Cutterhead</b> berputar, <b>disc cutter</b> menekan & meretakkan tanah/batuan'],
+ [3,.3,99,'Tanah jadi pasta bertekanan, <b>screw conveyor</b> membuangnya ke belakang'],
+ [4,.3,99,'<b>Belt conveyor</b> + <b>muck car</b> mengangkut hasil galian keluar'],
+ [5,.3,99,'<b>Thrust cylinder</b> menekan ring beton, mendorong mesin maju'],
+ [6,.3,99,'<b>Multi-service vehicle</b> mengantar segmen beton lewat rel sementara'],
+ [7,.3,99,'<b>Segment erector</b> memasang ring, <b>grout</b> mengunci celahnya'],
+ [8,.3,99,'<b>Guidance laser</b> menjaga arah TBM presisi sampai sentimeter'],
+ [9,.3,99,'<b>Duct ventilasi</b> memompa udara segar sepanjang terowongan'],
+ [10,.3,99,'Ganti <b>disc cutter</b> aus: kru masuk ruang bertekanan <b>hyperbaric</b>'],
+ [11,.3,99,'Versi <b>slurry</b>: lumpur bertekanan menahan air tanah lewat pipa'],
+ [12,.3,99,'<b>Breakthrough!</b> Cutterhead menembus shaft penerima'],
+ [13,.3,99,'TBM = <b>pabrik berjalan</b> di bawah tanah. Simpan video ini!'],
 ];
 const CAMS=[
- [[16,8,25],[0,-.4,0]],[[14,5,18],[4.2,0,0]],[[8,6,22],[.5,-.6,0]],
- [[-1,7,23],[-3.4,0,0]],[[-12,6.5,21],[-5.6,0,0]],[[3,9,24],[-2,.8,0]],
- [[18,10,29],[-1.5,-.4,0]],
+ [[16,8,25],[0,-.4,0]],[[-1,10,30],[-10.5,2,0]],[[14,5,18],[4.2,0,0]],[[8,6,22],[.5,-.6,0]],
+ [[-6,7,24],[-8,-1,0]],[[-1,7,23],[-3.4,0,0]],[[-9,4,18],[-9,-1.4,0]],[[-12,6.5,21],[-5.6,0,0]],
+ [[-2,6,24],[-5,.8,0]],[[-8,8,24],[-8,1,0]],[[11,4,17],[3.4,-.5,0]],[[3,9,24],[-2,.8,0]],
+ [[15,7,24],[6.5,0,0]],[[18,10,29],[-1.5,-.4,0]],
 ];
 function seek(t){
   t=clamp(t,0,DUR);
@@ -189,64 +259,120 @@ function seek(t){
   camera.position.set(lerp(prev[0][0],cur[0][0],k)+drift*.4,lerp(prev[0][1],cur[0][1],k)+Math.sin(t*.5)*.25,lerp(prev[0][2],cur[0][2],k));
   camera.lookAt(lerp(prev[1][0],cur[1][0],k),lerp(prev[1][1],cur[1][1],k),lerp(prev[1][2],cur[1][2],k));
   // machine life
-  const advance=seg===3?Math.sin(clamp(lt/segDur,0,1)*Math.PI)*.55:Math.sin(t*.8)*.08;
+  const advance=seg===5?Math.sin(clamp(lt/segDur,0,1)*Math.PI)*.55:Math.sin(t*.8)*.08;
   tbm.position.x=advance;tbm.position.y=Math.sin(t*7)*.015;
   cutter.rotation.x=t*1.5;
   discCutters.forEach((d,i)=>d.rotation.y=t*3+i);
   helix.rotation.y=t*6;
   beltSoil.forEach((s,i)=>{const p=((t*.55+i/14)%1);s.position.set(-2.2-p*8.6,1.05-p*.5+Math.sin(t*9+i)*.02,0)});
-  slurryFlow.forEach((s,i)=>{const p=((t*.4+i/16)%1);s.position.set(3.5-p*14,2.2,-1.6);s.visible=seg===5});
-  pipes.visible=seg===5||seg===6;
+  slurryFlow.forEach((s,i)=>{const p=((t*.4+i/16)%1);s.position.set(3.5-p*14,2.2,-1.6);s.visible=seg===11});
+  pipes.visible=seg===11||seg===13;
   // thrust stroke in seg3
-  const stroke=seg===3?smooth(clamp(lt/segDur,0,1))*.8:.25+Math.sin(t*1.2)*.06;
+  const stroke=seg===5?smooth(clamp(lt/segDur,0,1))*.8:.25+Math.sin(t*1.2)*.06;
   thrusts.forEach(({rod,pad})=>{rod.position.x=-3.6-stroke*.4;pad.position.x=-4.55-stroke*.8});
   // erector rotates + placing segment swings in seg4
-  erector.rotation.x=seg===4?lt*.55:t*.25;
-  const pk=seg===4?smooth(clamp((lt-.6)/(segDur-1.6),0,1)):0;
-  placing.visible=seg===4;
+  erector.rotation.x=seg===7?lt*.55:t*.25;
+  const pk=seg===7?smooth(clamp((lt-.6)/(segDur-1.6),0,1)):0;
+  placing.visible=seg===7;
   placing.rotation.x=lerp(2.4,.55,pk);
   placing.position.y=lerp(1.6,0,pk);
-  grout.visible=seg===4;grout.material.emissiveIntensity=.7+Math.sin(t*5)*.4;
+  grout.visible=seg===7;grout.material.emissiveIntensity=.7+Math.sin(t*5)*.4;
   grout.scale.setScalar(1+Math.sin(t*3)*.015);
   // particles soil at face
   parts.forEach((s,i)=>{const p=((t*.7+i/60)%1);const a=i*2.4;
     s.position.set(5.1+p*1.4,Math.cos(a)*3.1-p*6.4,Math.sin(a)*2.4+p*.6);
     s.rotation.set(t*2+i,t*3+i*2,0);s.visible=p<.92});
   drops.forEach((s,i)=>{const p=((t*.5+i/40)%1);
-    s.position.set(6.8+((i*37)%30)/10,4.5-p*8.6,-2+((i*53)%50)/10);s.visible=seg===5});
-  paste.material.emissive=new THREE.Color(seg===2?0x5d3312:0x000000);
+    s.position.set(6.8+((i*37)%30)/10,4.5-p*8.6,-2+((i*53)%50)/10);s.visible=seg===11});
+  paste.material.emissive=new THREE.Color(seg===3?0x5d3312:0x000000);
   // halos
-  haloCutter.material.opacity=(seg===0||seg===1)?.55+Math.sin(t*4)*.3:0;
-  haloScrew.material.opacity=seg===2?.6+Math.sin(t*4)*.3:0;
+  haloCutter.material.opacity=(seg===0||seg===2||seg===10||seg===12)?.55+Math.sin(t*4)*.3:0;
+  haloScrew.material.opacity=seg===3?.6+Math.sin(t*4)*.3:0;
   haloScrew.position.set(.4+advance,-1.5,.9);haloScrew.rotation.set(0,Math.PI/2,.62);
-  haloThrust.material.opacity=seg===3?.6+Math.sin(t*4)*.3:0;
-  haloErector.material.opacity=seg===4?.6+Math.sin(t*4)*.3:0;
+  haloThrust.material.opacity=seg===5?.6+Math.sin(t*4)*.3:0;
+  haloErector.material.opacity=seg===7?.6+Math.sin(t*4)*.3:0;
+
+  // v2 segment life
+  shaft.visible=(seg===1);
+  if(seg===1){const k=smooth(clamp(lt/segDur,0,1));hangDisc.position.y=lerp(4.6,-1.6,k);cable.scale.y=lerp(.45,1.25,k);cable.position.y=lerp(5.2,2.6,k);
+    hangDisc.children.forEach(()=>{});crane.rotation.y=Math.sin(t*.4)*.05}
+  msv.visible=(seg===6); msv.position.z=1.9;
+  if(seg===6){const k=smooth(clamp(lt/segDur,0,1));msv.position.x=lerp(-14.5,-7.6,k);msv.position.y=Math.sin(t*14)*.02;
+    msvWheels.forEach(w=>w.rotation.z=t*4);msvLight.material.emissiveIntensity=1.2+Math.sin(t*9)*1.1}
+  laserBeam.visible=laserSrc.visible=laserEye.visible=target.visible=(seg===8);
+  if(seg===8){laserDot.position.set(-.12,Math.sin(t*1.4)*.22,Math.cos(t*1.1)*.22);
+    laserBeam.material.opacity=.65+Math.sin(t*10)*.3;target.position.x=2.35+advance}
+  duct.visible=(seg===9); duct.position.z=3.4;
+  airParts.forEach((a,i)=>{const p=((t*.45+i/36)%1);a.position.set(-16+p*17,3.15+Math.sin(t*6+i)*.25,-2+Math.cos(t*5+i)*.25);a.visible=seg===9});
+  worker.visible=warnLight.visible=(seg===10);spareDiscs.forEach(d=>d.visible=seg===10);
+  if(seg===10){worker.position.y=-2.9+Math.abs(Math.sin(t*2.2))*.06;wArmL.rotation.x=-.9+Math.sin(t*2.2)*.35;wArmR.rotation.x=-.9-Math.sin(t*2.2)*.35;
+    heldDisc.rotation.z=t*1.5;warnLight.material.emissiveIntensity=1.4+Math.sin(t*8)*1.3;cutter.rotation.x=Math.sin(t*.5)*.12}
+  btWall.visible=(seg===12);
+  confetti.forEach((c,i)=>{const p=((lt*.35+i/50)%1);c.position.set(7.5+((i*37)%40)/10,4.8-p*9,((i*53)%60)/10-1);
+    c.rotation.set(t*3+i,t*4+i*2,0);c.visible=seg===12&&lt>1.2});
+  if(seg===12){const k=smooth(clamp((lt-.8)/3,0,1));btHole.scale.set(1,k,k);face.position.x=7.6+k*2.2;face.rotation.z=k*.25;
+    btRays.forEach((r,i)=>r.material.opacity=.35+Math.sin(t*6+i)*.35)}else{face.position.x=7.6;face.rotation.z=0}
+  groutPump.visible=groutHose.visible=groutFill.visible=(seg===7);
+  if(seg===7){const k=smooth(clamp((lt-3)/(segDur-3.6),0,1));groutFill.scale.set(1,.55+.45*k,.55+.45*k);
+    groutFill.material.emissiveIntensity=.35+k*.7+Math.sin(t*5)*.15}
+  beltSoil.forEach(s2=>{if(seg===4)s2.scale.setScalar(1.35)});
+  const ringGhost=(seg===4||seg===6||seg===8||seg===9);
+  rings.traverse(o=>{if(o.material){o.material.transparent=ringGhost;o.material.opacity=ringGhost?.32:1}});
+  airParts.forEach(a=>{a.position.z+=3.4});
+
   // overlay per segment
   tags.forEach(tg=>tg.style.opacity=0);bigEl.style.opacity=0;
   if(seg===0){
     if(lt<4.6)setBig('MENGGALI SAMBIL','MEMBANGUN DINDINGNYA','TANPA PERNAH MUNDUR',lt/.7);
     else setBig('KENALIN','TBM','TUNNEL BORING MACHINE',(lt-4.6)/.6);
   }else if(seg===1){
+    setBig('DIRAKIT DI','LAUNCH SHAFT','LUBANG VERTIKAL RAKSASA',lt/.6,'#90caf9');
+    setTag(0,'crane pengangkat',560,640,'#f9a825','#263238',(lt-1.4)/.5);
+    setTag(1,'potongan cutterhead',420,1120,'#c62828','#fff',(lt-2.8)/.5);
+  }else if(seg===2){
     setBig('PIRINGAN BAJA','CUTTERHEAD','',lt/.6);
     setTag(0,'disc cutter',640,760,'#c62828','#fff',(lt-1.4)/.5);
     setTag(1,'scraper pengikis tanah',470,1180,'#fb8c00','#fff',(lt-2.6)/.5);
-  }else if(seg===2){
+  }else if(seg===3){
     setBig('TANAH JADI PASTA','PENAHAN TEKANAN','EPB: EARTH PRESSURE BALANCE',lt/.6,'#69f0ae');
     setTag(0,'ruang bertekanan',600,700,'#6d4c2f','#fff',(lt-1.2)/.5);
     setTag(1,'screw conveyor',300,1150,'#2e7d32','#fff',(lt-2.4)/.5);
-  }else if(seg===3){
+  }else if(seg===4){
+    setBig('TANAH GALIAN','DIANGKUT KELUAR','MUCK = HASIL GALIAN',lt/.6,'#ffcc80');
+    setTag(0,'belt conveyor',520,720,'#37474f','#fff',(lt-1.2)/.5);
+    setTag(1,'gerbong muck car',300,1200,'#fb8c00','#fff',(lt-2.6)/.5);
+  }else if(seg===5){
     setBig('SIAPA YANG','MENDORONGNYA?','',lt/.6);
     setTag(0,'thrust cylinder hidrolik',250,760,'#c62828','#fff',(lt-1.6)/.5);
     setTag(1,'berpijak di ring beton',330,1240,'#37474f','#fff',(lt-3)/.5);
-  }else if(seg===4){
+  }else if(seg===6){
+    setBig('SEGMEN BETON','DIANTAR MASUK','MULTI-SERVICE VEHICLE',lt/.6,'#b0bec5');
+    setTag(0,'segmen beton pracetak',380,700,'#546e7a','#fff',(lt-1.4)/.5);
+    setTag(1,'rel sementara',430,1220,'#37474f','#fff',(lt-2.8)/.5);
+  }else if(seg===7){
     setBig('DINDINGNYA','DIPASANG SENDIRI','',lt/.6,'#40c4ff');
-    setTag(0,'segment erector',300,720,'#0277bd','#fff',(lt-1.2)/.5);
-    setTag(1,'segmen beton pracetak',300,1180,'#546e7a','#fff',(lt-2.6)/.5);
-    setTag(2,'grout pengisi celah',560,980,'#2e7d32','#fff',(lt-4)/.5);
-  }else if(seg===5){
+    setTag(0,'segment erector',300,700,'#0277bd','#fff',(lt-1.2)/.5);
+    setTag(1,'pompa grout',240,1240,'#2e7d32','#fff',(lt-3.2)/.5);
+    setTag(2,'grout mengunci celah',520,960,'#1b5e20','#fff',(lt-4.4)/.5);
+  }else if(seg===8){
+    setBig('TIDAK MELENCENG','DIPANDU LASER','PRESISI SENTIMETER',lt/.6,'#ff8a80');
+    setTag(0,'sumber laser',230,700,'#c62828','#fff',(lt-1.2)/.5);
+    setTag(1,'target di mesin',600,980,'#37474f','#fff',(lt-2.6)/.5);
+  }else if(seg===9){
+    setBig('UDARA SEGAR','DIPOMPA MASUK','',lt/.6,'#81d4fa');
+    setTag(0,'duct ventilasi fleksibel',330,680,'#f9a825','#263238',(lt-1.2)/.5);
+    setTag(1,'aliran udara segar',430,1180,'#0288d1','#fff',(lt-2.6)/.5);
+  }else if(seg===10){
+    setBig('CUTTER AUS?','DIGANTI MANUAL','PROSEDUR HYPERBARIC',lt/.6,'#ffab91');
+    setTag(0,'kru + disc cutter baru',430,760,'#e65100','#fff',(lt-1.4)/.5);
+    setTag(1,'ruang bertekanan',380,1220,'#37474f','#fff',(lt-2.8)/.5);
+  }else if(seg===11){
     setBig('TANAH BERAIR?','VERSI SLURRY','LUMPUR BENTONIT BERTEKANAN',lt/.6,'#4fc3f7');
     setTag(0,'pipa slurry',620,760,'#0288d1','#fff',(lt-1.4)/.5);
     setTag(1,'menahan air tanah',330,1180,'#01579b','#fff',(lt-2.8)/.5);
+  }else if(seg===12){
+    setBig('AKHIRNYA...','BREAKTHROUGH!','TEMBUS SHAFT PENERIMA',lt/.6,'#ffe082');
+    setTag(0,'dinding shaft penerima',380,760,'#546e7a','#fff',(lt-1.4)/.5);
   }else{
     if(lt<segDur-3.4)setBig('PABRIK BERJALAN','DI BAWAH TANAH','±7,5 METER/HARI DI MRT JAKARTA',lt/.6);
     else setBig('SIMPAN','VIDEO INI!','🔖',(lt-(segDur-3.4))/.55);
