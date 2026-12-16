@@ -17,12 +17,12 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q edge-tts
-          mkdir -p voiceover5
-          python3 make_vo4.py
-          ls -la voiceover5
+          mkdir -p voiceover5fix
+          python3 make_vo5fix.py
+          ls -la voiceover5fix
       - uses: actions/upload-artifact@v4
         with:
-          name: tbm-vo5
-          path: projects/tbm/voiceover5/*.mp3
+          name: tbm-vo5fix
+          path: projects/tbm/voiceover5fix/*.mp3
           if-no-files-found: error
           retention-days: 14
