@@ -1,6 +1,6 @@
 import asyncio, edge_tts, os
 # Voice fun untuk audience anak 5-7 tahun (permintaan pengguna 16 Des 2026):
-# ArdiNeural lebih ceria: rate +7%, pitch +12Hz, naskah playful.
+# ArdiNeural lebih ceria: rate +4%, pitch +0Hz (sampel 8 pilihan pengguna), naskah playful.
 # Istilah Inggris tetap fonetis ala pelafalan Inggris.
 segs=[
  ("vo0","Wah, lihat mesin raksasa ini! Dia menggali terowongan sambil membangun dindingnya sendiri. Dan dia tidak pernah mundur. Kenalin: Tanel Boring Mesyin!"),
@@ -19,8 +19,8 @@ segs=[
  ("vo13","Jadi Ti Bi Em itu pabrik berjalan: dirakit di syaft, menggali, mengangkut, membangun, dipandu leiser, sampai tembus di ujung. Keren, kan? Simpan video ini, ya!"),
 ]
 async def main():
-    out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"voiceover4"); os.makedirs(out,exist_ok=True)
+    out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"voiceover5"); os.makedirs(out,exist_ok=True)
     for name,text in segs:
-        c=edge_tts.Communicate(text,"id-ID-ArdiNeural",rate="+7%",pitch="+12Hz")
+        c=edge_tts.Communicate(text,"id-ID-ArdiNeural",rate="+4%",pitch="+0Hz")
         await c.save(os.path.join(out,name+".mp3")); print(name,os.path.getsize(os.path.join(out,name+".mp3")))
 asyncio.run(main())
